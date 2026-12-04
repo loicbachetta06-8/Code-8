@@ -36,7 +36,7 @@ generate_heightmap("terrain.png", size=1024, seed=42, tileable=True)
 generate_parallax("background.png", width=2048, seed=7, n_layers=5)
 ```
 
-Sample assets in `assets/` — sales sheet in [assets/README.md](assets/README.md).
+Sample assets in `assets/` (5 ready-to-use 2048 px backgrounds in `assets/backgrounds/`) — sales sheet in [assets/README.md](assets/README.md).
 
 ### 🧩 Seamless texture pack
 
@@ -45,6 +45,10 @@ Sample assets in `assets/` — sales sheet in [assets/README.md](assets/README.m
 ### 📚 Course
 
 `course/` contains the full plan and the written first chapter of the course « Créer de l'art fractal avec les symétries SU(3) » — from zero to first sold artwork: [course/PLAN.md](course/PLAN.md) · [course/chapitre-01.md](course/chapitre-01.md).
+
+### 💼 Selling it all
+
+Complete product catalogue and go-to-market order: [sales/PRODUCTS.md](sales/PRODUCTS.md). Ready-to-paste itch.io page (FR/EN) with cover and showcase images: [sales/itch-io-page.md](sales/itch-io-page.md).
 
 ### 🚀 Publishing to PyPI
 
