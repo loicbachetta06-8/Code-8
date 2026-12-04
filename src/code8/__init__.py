@@ -1,0 +1,26 @@
+"""code8: SU(3)-equivariant fractal neural networks, chaos-based random
+bit generator and fractal art renderer, based on the Code 8 structure.
+
+SPDX-License-Identifier: CC-BY-NC-SA-4.0
+Copyright (c) 2026 Loïc Bachetta
+"""
+
+from .art import generate_art, render, save_png
+from .generator import generate_random_bits, get_f, step
+from .model import FractalCode8Model
+from .su3 import SU3EquivariantLayer, gell_mann_matrices
+
+__version__ = "0.1.0"
+
+__all__ = [
+    "SU3EquivariantLayer",
+    "FractalCode8Model",
+    "generate_random_bits",
+    "gell_mann_matrices",
+    "get_f",
+    "step",
+    "render",
+    "save_png",
+    "generate_art",
+    "__version__",
+]

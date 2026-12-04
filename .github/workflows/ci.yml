@@ -8,21 +8,35 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.12"]
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.x"
+          python-version: ${{ matrix.python-version }}
 
-      - name: Install dependencies
-        run: pip install numpy
+      - name: Install package and test dependencies
+        run: pip install -e ".[dev]"
 
-      - name: Run ia fractale
-        run: python "ia fractale.py"
+      - name: Run tests
+        run: pytest tests/ -q
 
-      - name: Run Generateur aleatoire
-        run: python "Generateur aleatoire.py"
+      - name: CLI smoke tests
+        run: |
+          code8 art --size 32 --depth 4 --seed 42 --out smoke.png
+          code8 random --bits 64 --seed 7 >/dev/null
+          code8 demo --epochs 2 >/dev/null
 
-      - name: Run model fractal
-        run: python "model fractal.py"
+      - name: Build distributions
+        run: |
+          pip install build
+          python -m build --sdist --wheel
+
+      - name: Run legacy scripts
+        run: |
+          python "ia fractale.py" >/dev/null
+          python "Generateur aleatoire.py" >/dev/null
+          python "model fractal.py" >/dev/null

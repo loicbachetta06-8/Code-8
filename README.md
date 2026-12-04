@@ -15,6 +15,34 @@ The Code 8 is a mathematical framework that reveals deep connections between fra
 - `/specs/` – Complete technical specifications (PDFs).
 - **Full public corpus on Zenodo**: [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19569944.svg)](https://doi.org/10.5281/zenodo.19569944)
 
+### 🐍 Python package (`code8-fractal`)
+
+The algorithms are packaged as an installable library with a command-line interface:
+
+```bash
+pip install .            # from this repository
+```
+
+```python
+from code8 import SU3EquivariantLayer, FractalCode8Model, generate_random_bits, generate_art
+
+layer = SU3EquivariantLayer(seed=0)
+bits = generate_random_bits(seed=42, num_bits=1024)
+generate_art("fractal.png", size=1024, seed=7)
+```
+
+```bash
+code8 art --size 1024 --seed 7 --out fractal.png   # fractal artwork (PNG)
+code8 random --bits 1024 --seed 42                 # pseudo-random bit sequence
+code8 demo --epochs 20                             # train the fractal model
+```
+
+Modules: `code8.su3` (SU(3)-equivariant layers), `code8.model` (fractal Code 8 model), `code8.generator` (chaos-based random bits), `code8.art` (fractal art renderer, no imaging dependency). Tests: `pip install -e .[dev] && pytest`.
+
+### 💰 Commercial licensing
+
+This project is **dual-licensed**: the public code is free under CC BY-NC-SA 4.0 for research, education and personal use, while **commercial licenses** are sold for business use. See [LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md).
+
 ### ⚖️ License
 
 This code is released under the [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) license.  
