@@ -15,6 +15,16 @@ The Code 8 is a mathematical framework that reveals deep connections between fra
 - `/specs/` – Complete technical specifications (PDFs).
 - **Full public corpus on Zenodo**: [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19569944.svg)](https://doi.org/10.5281/zenodo.19569944)
 
+### 🖼️ Example artworks
+
+Each seed produces a unique, reproducible piece (rendered at 512 px with `code8 art`):
+
+| Seed 42, depth 8 | Seed 777, depth 14 |
+|---|---|
+| ![Seed 42](examples/seed-42.png) | ![Seed 777](examples/seed-777.png) |
+| **Seed 31415, depth 5** | **Seed 1618, depth 10** |
+| ![Seed 31415](examples/seed-31415.png) | ![Seed 1618](examples/seed-1618.png) |
+
 ### 🎨 Interactive fractal gallery
 
 A live gallery runs entirely in the browser (same algorithm as the package, zero dependencies): [gallery.html](gallery.html) — pick a seed, render, download the PNG. Every seed produces a unique, reproducible artwork.
