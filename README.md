@@ -15,6 +15,10 @@ The Code 8 is a mathematical framework that reveals deep connections between fra
 - `/specs/` – Complete technical specifications (PDFs).
 - **Full public corpus on Zenodo**: [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19569944.svg)](https://doi.org/10.5281/zenodo.19569944)
 
+### 🎨 Interactive fractal gallery
+
+A live gallery runs entirely in the browser (same algorithm as the package, zero dependencies): [gallery.html](gallery.html) — pick a seed, render, download the PNG. Every seed produces a unique, reproducible artwork.
+
 ### 🐍 Python package (`code8-fractal`)
 
 The algorithms are packaged as an installable library with a command-line interface:
