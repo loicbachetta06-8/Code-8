@@ -25,6 +25,24 @@ Each seed produces a unique, reproducible piece (rendered at 512 px with `code8 
 | **Seed 31415, depth 5** | **Seed 1618, depth 10** |
 | ![Seed 31415](examples/seed-31415.png) | ![Seed 1618](examples/seed-1618.png) |
 
+### 🧑‍🎨 Deterministic avatars
+
+`code8.avatar` generates symmetrical, seed-reproducible avatars (identicon-style, no imaging dependency) — the left half of the grid evolves the Code 8 dynamics and is mirrored:
+
+```python
+from code8 import generate_avatar
+
+generate_avatar("avatar.png", size=512, seed=42, shape="circle")
+```
+
+```bash
+code8 avatar --size 512 --seed 42 --shape circle --out avatar.png
+```
+
+| Seed 42 | Seed 777 | Seed 31415 | Seed 1618 |
+|---|---|---|---|
+| ![Avatar 42](examples/avatar-seed-42.png) | ![Avatar 777](examples/avatar-seed-777.png) | ![Avatar 31415](examples/avatar-seed-31415.png) | ![Avatar 1618](examples/avatar-seed-1618.png) |
+
 ### 🏔️ Landscape assets for video games
 
 `code8.landscape` generates **terrain heightmaps** (16-bit grayscale, tileable, importable in Unity/Unreal/Godot) and **2D parallax backgrounds** (layered synthwave mountains, seamless horizontal scrolling) — all seed-reproducible:
