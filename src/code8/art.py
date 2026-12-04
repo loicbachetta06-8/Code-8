@@ -14,16 +14,24 @@ import numpy as np
 from .generator import PHI, step
 
 
-def _initial_field(size, seed=None):
+def _initial_field(size, seed=None, tileable=False):
     """Builds the batched (size*size, 8, 8) initial state from pixel coordinates.
 
     Each of the 64 state components is a sinusoidal interference pattern of
     the pixel coordinates, with integer frequencies 1..8 — the chaos dynamics
     then folds these patterns into fractal structures.
+
+    With tileable=True the coordinates span [0, 2*pi) with integer
+    frequencies, so the field is exactly periodic; since the dynamics are
+    per-pixel, the rendered image is seamlessly tileable.
     """
-    xs = np.linspace(-2.0, 2.0, size)
-    ys = np.linspace(-2.0, 2.0, size)
-    xx, yy = np.meshgrid(xs, ys)
+    if tileable:
+        coords = np.arange(size) * (2 * np.pi / size)
+        xx, yy = np.meshgrid(coords, coords)
+    else:
+        xs = np.linspace(-2.0, 2.0, size)
+        ys = np.linspace(-2.0, 2.0, size)
+        xx, yy = np.meshgrid(xs, ys)
     x = xx.ravel()
     y = yy.ravel()
     k = np.arange(8) + 1
@@ -35,13 +43,14 @@ def _initial_field(size, seed=None):
     return v
 
 
-def render(size=512, depth=8, seed=None):
+def render(size=512, depth=8, seed=None, tileable=False):
     """Renders a size x size RGB image (uint8 array) of the Code 8 dynamics.
 
     Each pixel evolves an 8x8 state for `depth` steps; the final state is
     mapped to color through a golden-ratio cosine palette.
+    With tileable=True the image tiles seamlessly.
     """
-    v = _initial_field(size, seed)
+    v = _initial_field(size, seed, tileable=tileable)
     for _ in range(depth):
         v = step(v)
     t = v.sum(axis=-2)
@@ -72,8 +81,8 @@ def save_png(path, pixels):
         f.write(png)
 
 
-def generate_art(path, size=512, depth=8, seed=None):
+def generate_art(path, size=512, depth=8, seed=None, tileable=False):
     """Renders the fractal and saves it as a PNG. Returns the pixel array."""
-    pixels = render(size=size, depth=depth, seed=seed)
+    pixels = render(size=size, depth=depth, seed=seed, tileable=tileable)
     save_png(path, pixels)
     return pixels

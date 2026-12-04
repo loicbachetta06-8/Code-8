@@ -25,6 +25,18 @@ Each seed produces a unique, reproducible piece (rendered at 512 px with `code8 
 | **Seed 31415, depth 5** | **Seed 1618, depth 10** |
 | ![Seed 31415](examples/seed-31415.png) | ![Seed 1618](examples/seed-1618.png) |
 
+### 🧩 Seamless texture pack
+
+`textures/` contains 6 seamlessly tileable 512 px textures (per-pixel dynamics + periodic initial field, proven by automated test). Generate more with `code8 art --tileable`. See [textures/README.md](textures/README.md).
+
+### 📚 Course
+
+`course/` contains the full plan and the written first chapter of the course « Créer de l'art fractal avec les symétries SU(3) » — from zero to first sold artwork: [course/PLAN.md](course/PLAN.md) · [course/chapitre-01.md](course/chapitre-01.md).
+
+### 🚀 Publishing to PyPI
+
+See [PUBLISHING.md](PUBLISHING.md): merge the PR, add the `PYPI_API_TOKEN` secret, create a GitHub Release — publication is automated.
+
 ### 🎨 Interactive fractal gallery
 
 A live gallery runs entirely in the browser (same algorithm as the package, zero dependencies): [gallery.html](gallery.html) — pick a seed, render, download the PNG. Every seed produces a unique, reproducible artwork.

@@ -22,6 +22,8 @@ def main(argv=None):
     p_art.add_argument("--size", type=int, default=512)
     p_art.add_argument("--depth", type=int, default=8)
     p_art.add_argument("--seed", type=int, default=None)
+    p_art.add_argument("--tileable", action="store_true",
+                       help="render a seamlessly tileable texture")
     p_art.add_argument("--out", default="code8-art.png")
 
     p_rand = sub.add_parser("random", help="generate pseudo-random bits")
@@ -35,7 +37,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     if args.command == "art":
-        generate_art(args.out, size=args.size, depth=args.depth, seed=args.seed)
+        generate_art(args.out, size=args.size, depth=args.depth, seed=args.seed,
+                     tileable=args.tileable)
         print(f"Saved fractal art to {args.out}")
     elif args.command == "random":
         bits = generate_random_bits(seed=args.seed, iterations=args.iterations,
