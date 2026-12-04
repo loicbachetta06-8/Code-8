@@ -6,6 +6,7 @@ Copyright (c) 2026 Loïc Bachetta
 """
 
 from .art import generate_art, render, save_png
+from .avatar import generate_avatar, render_avatar
 from .generator import generate_random_bits, get_f, step
 from .landscape import (colorize_heightmap, generate_heightmap,
                         generate_parallax, heightmap, parallax)
@@ -24,6 +25,8 @@ __all__ = [
     "render",
     "save_png",
     "generate_art",
+    "render_avatar",
+    "generate_avatar",
     "heightmap",
     "parallax",
     "generate_heightmap",

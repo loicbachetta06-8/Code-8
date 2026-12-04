@@ -38,6 +38,14 @@ def main(argv=None):
     p_hm.add_argument("--bits", type=int, choices=[8, 16], default=16)
     p_hm.add_argument("--out", default="code8-heightmap.png")
 
+    p_av = sub.add_parser("avatar", help="generate a deterministic symmetric avatar")
+    p_av.add_argument("--size", type=int, default=512)
+    p_av.add_argument("--cells", type=int, default=8)
+    p_av.add_argument("--depth", type=int, default=8)
+    p_av.add_argument("--seed", type=int, default=None)
+    p_av.add_argument("--shape", choices=["circle", "square"], default="circle")
+    p_av.add_argument("--out", default="code8-avatar.png")
+
     p_plx = sub.add_parser("parallax", help="generate a layered 2D game background")
     p_plx.add_argument("--width", type=int, default=1024)
     p_plx.add_argument("--height", type=int, default=512)
@@ -73,6 +81,12 @@ def main(argv=None):
                           depth=args.depth, seed=args.seed,
                           n_layers=args.layers)
         print(f"Saved parallax background to {args.out}")
+    elif args.command == "avatar":
+        from .avatar import generate_avatar
+
+        generate_avatar(args.out, size=args.size, cells=args.cells,
+                        depth=args.depth, seed=args.seed, shape=args.shape)
+        print(f"Saved avatar to {args.out}")
     elif args.command == "demo":
         import numpy as np
 
