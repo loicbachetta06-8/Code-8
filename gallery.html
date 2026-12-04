@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Galerie fractale du Code 8 – Loïc Bachetta</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 20px;
+            text-align: center;
+            background-color: #101018;
+            color: #eaeaf0;
+        }
+        a { color: #9db8ff; text-underline-offset: 3px; }
+        h1 { margin-bottom: 4px; }
+        .subtitle { font-style: italic; color: #a0a0b0; margin-top: 0; }
+        .controls {
+            display: flex; flex-wrap: wrap; gap: 12px;
+            justify-content: center; align-items: center;
+            margin: 20px 0;
+        }
+        .controls label { font-size: 14px; color: #c0c0d0; }
+        input, select, button {
+            background: #1c1c28; color: #eaeaf0;
+            border: 1px solid #3a3a50; border-radius: 6px;
+            padding: 6px 10px; font-size: 14px;
+        }
+        button { cursor: pointer; }
+        button:hover { background: #2a2a3c; }
+        #status { min-height: 20px; color: #ffd479; font-size: 14px; }
+        canvas {
+            max-width: 100%; border-radius: 8px;
+            border: 1px solid #3a3a50; margin-top: 10px;
+        }
+        .note { font-size: 13px; color: #9090a0; margin-top: 24px; }
+    </style>
+</head>
+<body>
+    <h1>Code 8 — Galerie fractale</h1>
+    <p class="subtitle">Chaque graine (seed) produit une œuvre unique et reproductible, générée en direct par la dynamique SU(3) du Code 8.</p>
+
+    <div class="controls">
+        <label>Graine <input type="number" id="seed" value="7" min="0" step="1"></label>
+        <label>Profondeur <input type="range" id="depth" min="1" max="20" value="8"></label>
+        <label>Taille
+            <select id="size">
+                <option value="256">256 px</option>
+                <option value="512" selected>512 px</option>
+                <option value="768">768 px</option>
+            </select>
+        </label>
+        <button id="render">Générer</button>
+        <button id="random">Graine aléatoire</button>
+        <button id="download">Télécharger PNG</button>
+    </div>
+    <div id="status"></div>
+    <canvas id="canvas" width="512" height="512"></canvas>
+
+    <p class="note">
+        Œuvres générées par l'algorithme open-source <a href="https://github.com/loicbachetta06-8/Code-8">Code 8</a> (CC BY-NC-SA 4.0).<br>
+        Usage commercial des images et de la bibliothèque <code>code8-fractal</code> :
+        <a href="mailto:loicbachetta06@gmail.com">loicbachetta06@gmail.com</a>.
+    </p>
+
+    <script>
+        const PHI = (1 + Math.sqrt(5)) / 2;
+
+        const F_ABC = {
+            "1,2,3": 1.0,
+            "1,4,7": 0.5, "1,5,6": 0.5,
+            "2,4,6": 0.5, "2,5,7": 0.5,
+            "3,4,5": 0.5, "3,6,7": 0.5,
+            "4,5,8": Math.sqrt(3) / 2, "6,7,8": Math.sqrt(3) / 2
+        };
+
+        function getF(a, b, c) {
+            if (F_ABC[a + "," + b + "," + c] !== undefined) return F_ABC[a + "," + b + "," + c];
+            if (F_ABC[b + "," + c + "," + a] !== undefined) return F_ABC[b + "," + c + "," + a];
+            if (F_ABC[c + "," + a + "," + b] !== undefined) return F_ABC[c + "," + a + "," + b];
+            if (F_ABC[a + "," + c + "," + b] !== undefined) return -F_ABC[a + "," + c + "," + b];
+            if (F_ABC[b + "," + a + "," + c] !== undefined) return -F_ABC[b + "," + a + "," + c];
+            if (F_ABC[c + "," + b + "," + a] !== undefined) return -F_ABC[c + "," + b + "," + a];
+            return 0.0;
+        }
+
+        const A = (() => {
+            const m = Array.from({ length: 8 }, () => new Float64Array(8));
+            for (let i = 0; i < 8; i++)
+                for (let j = 0; j < 8; j++)
+                    for (let mm = 0; mm < 8; mm++)
+                        m[i][j] += getF(mm + 1, i + 1, j + 1);
+            return m;
+        })();
+
+        const H = new Float64Array([8, 0, 0, 0, 0, 0, 0, 0]);
+
+        function mulberry32(seed) {
+            let t = seed >>> 0;
+            return function () {
+                t += 0x6D2B79F5;
+                let r = Math.imul(t ^ (t >>> 15), 1 | t);
+                r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+                return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        function renderFractal(size, depth, seed) {
+            const n = size * size;
+            const v = new Float64Array(n * 64);
+            const cur = new Float64Array(64);
+            const rot = new Float64Array(8);
+            const total = new Float64Array(8);
+            const delta = new Float64Array(8);
+            const rgb = new Uint8ClampedArray(n * 3);
+            const rng = seed === null ? null : mulberry32(seed);
+            const gauss = () => {
+                const u1 = Math.max(rng(), 1e-12);
+                const u2 = rng();
+                return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+            };
+
+            for (let p = 0; p < n; p++) {
+                const x = -2.0 + 4.0 * (p % size) / (size - 1);
+                const y = -2.0 + 4.0 * Math.floor(p / size) / (size - 1);
+                for (let i = 0; i < 8; i++)
+                    for (let j = 0; j < 8; j++) {
+                        let val = Math.sin((i + 1) * x + (j + 1) * y);
+                        if (rng) val += 0.05 * gauss();
+                        v[p * 64 + i * 8 + j] = val;
+                    }
+            }
+
+            for (let d = 0; d < depth; d++) {
+                for (let p = 0; p < n; p++) {
+                    const base = p * 64;
+                    cur.set(v.subarray(base, base + 64));
+                    for (let k = 0; k < 8; k++) {
+                        total[k] = 0;
+                        for (let i = 0; i < 8; i++) total[k] += cur[i * 8 + k];
+                        delta[k] = (H[k] - total[k]) / 8.0;
+                    }
+                    for (let i = 0; i < 8; i++) {
+                        for (let k = 0; k < 8; k++) {
+                            let s = 0;
+                            for (let j = 0; j < 8; j++) s += A[i][j] * cur[j * 8 + k];
+                            v[base + i * 8 + k] = Math.tanh(s / PHI + delta[k]);
+                        }
+                    }
+                }
+            }
+
+            for (let p = 0; p < n; p++) {
+                const base = p * 64;
+                for (let k = 0; k < 8; k++) {
+                    total[k] = 0;
+                    for (let i = 0; i < 8; i++) total[k] += v[base + i * 8 + k];
+                }
+                for (let k = 0; k < 3; k++) {
+                    const c = 0.5 + 0.5 * Math.cos(2 * Math.PI * (total[k] * 0.6 * PHI + k / 3.0));
+                    rgb[p * 3 + k] = Math.max(0, Math.min(255, Math.round(c * 255)));
+                }
+            }
+            return rgb;
+        }
+
+        const canvas = document.getElementById("canvas");
+        const status = document.getElementById("status");
+
+        function draw() {
+            const size = parseInt(document.getElementById("size").value, 10);
+            const depth = parseInt(document.getElementById("depth").value, 10);
+            const seedRaw = document.getElementById("seed").value;
+            const seed = seedRaw === "" ? null : parseInt(seedRaw, 10);
+
+            status.textContent = "Génération en cours…";
+            canvas.width = size;
+            canvas.height = size;
+            setTimeout(() => {
+                const rgb = renderFractal(size, depth, seed);
+                const ctx = canvas.getContext("2d");
+                const img = ctx.createImageData(size, size);
+                for (let p = 0; p < size * size; p++) {
+                    img.data[p * 4] = rgb[p * 3];
+                    img.data[p * 4 + 1] = rgb[p * 3 + 1];
+                    img.data[p * 4 + 2] = rgb[p * 3 + 2];
+                    img.data[p * 4 + 3] = 255;
+                }
+                ctx.putImageData(img, 0, 0);
+                status.textContent = seed === null
+                    ? "Œuvre unique (sans graine) — " + size + " px, profondeur " + depth
+                    : "Œuvre #seed=" + seed + " — " + size + " px, profondeur " + depth;
+            }, 30);
+        }
+
+        document.getElementById("render").addEventListener("click", draw);
+        document.getElementById("random").addEventListener("click", () => {
+            document.getElementById("seed").value = Math.floor(Math.random() * 1000000);
+            draw();
+        });
+        document.getElementById("download").addEventListener("click", () => {
+            const a = document.createElement("a");
+            a.download = "code8-fractal-seed-" + (document.getElementById("seed").value || "unique") + ".png";
+            a.href = canvas.toDataURL("image/png");
+            a.click();
+        });
+
+        draw();
+    </script>
+</body>
+</html>

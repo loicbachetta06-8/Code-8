@@ -15,6 +15,77 @@ The Code 8 is a mathematical framework that reveals deep connections between fra
 - `/specs/` – Complete technical specifications (PDFs).
 - **Full public corpus on Zenodo**: [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.19569944.svg)](https://doi.org/10.5281/zenodo.19569944)
 
+### 🖼️ Example artworks
+
+Each seed produces a unique, reproducible piece (rendered at 512 px with `code8 art`):
+
+| Seed 42, depth 8 | Seed 777, depth 14 |
+|---|---|
+| ![Seed 42](examples/seed-42.png) | ![Seed 777](examples/seed-777.png) |
+| **Seed 31415, depth 5** | **Seed 1618, depth 10** |
+| ![Seed 31415](examples/seed-31415.png) | ![Seed 1618](examples/seed-1618.png) |
+
+### 🏔️ Landscape assets for video games
+
+`code8.landscape` generates **terrain heightmaps** (16-bit grayscale, tileable, importable in Unity/Unreal/Godot) and **2D parallax backgrounds** (layered synthwave mountains, seamless horizontal scrolling) — all seed-reproducible:
+
+```python
+from code8 import generate_heightmap, generate_parallax, colorize_heightmap
+
+generate_heightmap("terrain.png", size=1024, seed=42, tileable=True)
+generate_parallax("background.png", width=2048, seed=7, n_layers=5)
+```
+
+Sample assets in `assets/` (5 ready-to-use 2048 px backgrounds in `assets/backgrounds/`) — sales sheet in [assets/README.md](assets/README.md).
+
+### 🧩 Seamless texture pack
+
+`textures/` contains 6 seamlessly tileable 512 px textures (per-pixel dynamics + periodic initial field, proven by automated test). Generate more with `code8 art --tileable`. See [textures/README.md](textures/README.md).
+
+### 📚 Course
+
+`course/` contains the full plan and all six written chapters of the course « Créer de l'art fractal avec les symétries SU(3) » — from zero to first sold artwork: [course/PLAN.md](course/PLAN.md) · [course/chapitre-01.md](course/chapitre-01.md).
+
+### 💼 Selling it all
+
+Complete product catalogue and go-to-market order: [sales/PRODUCTS.md](sales/PRODUCTS.md). Ready-to-paste itch.io page (FR/EN) with cover and showcase images: [sales/itch-io-page.md](sales/itch-io-page.md).
+
+### 🚀 Publishing to PyPI
+
+See [PUBLISHING.md](PUBLISHING.md): merge the PR, add the `PYPI_API_TOKEN` secret, create a GitHub Release — publication is automated.
+
+### 🎨 Interactive fractal gallery
+
+A live gallery runs entirely in the browser (same algorithm as the package, zero dependencies): [gallery.html](gallery.html) — pick a seed, render, download the PNG. Every seed produces a unique, reproducible artwork.
+
+### 🐍 Python package (`code8-fractal`)
+
+The algorithms are packaged as an installable library with a command-line interface:
+
+```bash
+pip install .            # from this repository
+```
+
+```python
+from code8 import SU3EquivariantLayer, FractalCode8Model, generate_random_bits, generate_art
+
+layer = SU3EquivariantLayer(seed=0)
+bits = generate_random_bits(seed=42, num_bits=1024)
+generate_art("fractal.png", size=1024, seed=7)
+```
+
+```bash
+code8 art --size 1024 --seed 7 --out fractal.png   # fractal artwork (PNG)
+code8 random --bits 1024 --seed 42                 # pseudo-random bit sequence
+code8 demo --epochs 20                             # train the fractal model
+```
+
+Modules: `code8.su3` (SU(3)-equivariant layers), `code8.model` (fractal Code 8 model), `code8.generator` (chaos-based random bits), `code8.art` (fractal art renderer, no imaging dependency). Tests: `pip install -e .[dev] && pytest`.
+
+### 💰 Commercial licensing
+
+This project is **dual-licensed**: the public code is free under CC BY-NC-SA 4.0 for research, education and personal use, while **commercial licenses** are sold for business use. See [LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md).
+
 ### ⚖️ License
 
 This code is released under the [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) license.  
