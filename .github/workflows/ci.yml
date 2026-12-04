@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: ["Main"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Install dependencies
+        run: pip install numpy
+
+      - name: Run ia fractale
+        run: python "ia fractale.py"
+
+      - name: Run Generateur aleatoire
+        run: python "Generateur aleatoire.py"
+
+      - name: Run model fractal
+        run: python "model fractal.py"
