@@ -11,7 +11,7 @@ Chaque produit est **reproductible par graine** — signature vérifiable.
 | 3 | **Pack Textures** — 6 textures sans couture 512 px | itch.io, OpenGameArt (gratuit) | 9,99 € | ✅ prêt (`textures/`) |
 | 4 | **Pack Tout-en-un + outil** — assets + licence commerciale du générateur | itch.io | 24,99 € | ✅ prêt |
 | 5 | **Licences commerciales `code8-fractal`** — bibliothèque pour entreprises | contact direct / GitHub Sponsors | 200–5 000 € | ✅ prêt (`LICENSE-COMMERCIAL.md`) |
-| 6 | **Formation** — « Créer de l'art fractal avec les symétries SU(3) » | Gumroad, Udemy | 29–49 € | 📝 plan + ch. 1 rédigés (`course/`) |
+| 6 | **Formation** — « Créer de l'art fractal avec les symétries SU(3) » | Gumroad, Udemy | 29–49 € | ✅ 6 chapitres rédigés (`course/`) ; reste mise en page/vidéo |
 | 7 | **Galerie web** — vitrine gratuite qui vend le reste | GitHub Pages (déjà déployée à la fusion) | gratuit (acquisition) | ✅ prête (`gallery.html`) |
 
 ## Ordre de mise en vente recommandé

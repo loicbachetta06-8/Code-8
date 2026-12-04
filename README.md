@@ -44,7 +44,7 @@ Sample assets in `assets/` (5 ready-to-use 2048 px backgrounds in `assets/backgr
 
 ### 📚 Course
 
-`course/` contains the full plan and the written first chapter of the course « Créer de l'art fractal avec les symétries SU(3) » — from zero to first sold artwork: [course/PLAN.md](course/PLAN.md) · [course/chapitre-01.md](course/chapitre-01.md).
+`course/` contains the full plan and all six written chapters of the course « Créer de l'art fractal avec les symétries SU(3) » — from zero to first sold artwork: [course/PLAN.md](course/PLAN.md) · [course/chapitre-01.md](course/chapitre-01.md).
 
 ### 💼 Selling it all
 

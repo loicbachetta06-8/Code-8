@@ -5,6 +5,10 @@ Format : 6 modules, ~4 h de contenu (vidéo) ou ebook (~120 pages).
 Public : artistes génératifs, développeurs Python débutants, curieux des maths.
 Prix indicatif : 29–49 € (Gumroad / Udemy).
 
+> **Statut : les 6 chapitres sont rédigés** (chapitre-01.md … chapitre-06.md),
+> avec exercices et livrables. Reste à produire : mise en page ebook et/ou
+> enregistrement vidéo.
+
 ## Module 1 — Premier rendu en 15 minutes
 - Installation (`pip install code8-fractal`)
 - Ta première œuvre : `generate_art("essai.png", seed=42)`
