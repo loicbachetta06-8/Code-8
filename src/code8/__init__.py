@@ -7,6 +7,8 @@ Copyright (c) 2026 Loïc Bachetta
 
 from .art import generate_art, render, save_png
 from .generator import generate_random_bits, get_f, step
+from .landscape import (colorize_heightmap, generate_heightmap,
+                        generate_parallax, heightmap, parallax)
 from .model import FractalCode8Model
 from .su3 import SU3EquivariantLayer, gell_mann_matrices
 
@@ -22,5 +24,10 @@ __all__ = [
     "render",
     "save_png",
     "generate_art",
+    "heightmap",
+    "parallax",
+    "generate_heightmap",
+    "generate_parallax",
+    "colorize_heightmap",
     "__version__",
 ]

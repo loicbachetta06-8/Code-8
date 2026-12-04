@@ -25,6 +25,19 @@ Each seed produces a unique, reproducible piece (rendered at 512 px with `code8 
 | **Seed 31415, depth 5** | **Seed 1618, depth 10** |
 | ![Seed 31415](examples/seed-31415.png) | ![Seed 1618](examples/seed-1618.png) |
 
+### 🏔️ Landscape assets for video games
+
+`code8.landscape` generates **terrain heightmaps** (16-bit grayscale, tileable, importable in Unity/Unreal/Godot) and **2D parallax backgrounds** (layered synthwave mountains, seamless horizontal scrolling) — all seed-reproducible:
+
+```python
+from code8 import generate_heightmap, generate_parallax, colorize_heightmap
+
+generate_heightmap("terrain.png", size=1024, seed=42, tileable=True)
+generate_parallax("background.png", width=2048, seed=7, n_layers=5)
+```
+
+Sample assets in `assets/` — sales sheet in [assets/README.md](assets/README.md).
+
 ### 🧩 Seamless texture pack
 
 `textures/` contains 6 seamlessly tileable 512 px textures (per-pixel dynamics + periodic initial field, proven by automated test). Generate more with `code8 art --tileable`. See [textures/README.md](textures/README.md).
