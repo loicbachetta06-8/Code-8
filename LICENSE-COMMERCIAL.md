@@ -24,9 +24,8 @@ in commercial products and services, without the non-commercial restriction.
 To obtain a commercial license:
 
 - Author: Loïc Bachetta
+- Email: <loicbachetta06@gmail.com>
 - Repository: https://github.com/loicbachetta06-8/Code-8
-
-*(Replace this section with your preferred contact email before publishing.)*
 
 ## Notes
 
