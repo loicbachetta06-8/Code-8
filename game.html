@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEON 8 — Le runner du Code 8</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 20px;
+            text-align: center;
+            background-color: #101018;
+            color: #eaeaf0;
+        }
+        a { color: #9db8ff; text-underline-offset: 3px; }
+        h1 { margin-bottom: 4px; color: #ff71ce; text-shadow: 0 0 12px rgba(255, 113, 206, 0.45); }
+        .subtitle { font-style: italic; color: #a0a0b0; margin-top: 0; }
+        .controls {
+            display: flex; flex-wrap: wrap; gap: 12px;
+            justify-content: center; align-items: center;
+            margin: 16px 0;
+        }
+        .controls label { font-size: 14px; color: #c0c0d0; }
+        input, button {
+            background: #1c1c28; color: #eaeaf0;
+            border: 1px solid #3a3a50; border-radius: 6px;
+            padding: 6px 10px; font-size: 14px;
+        }
+        button { cursor: pointer; }
+        button:hover { background: #2a2a3c; }
+        canvas {
+            max-width: 100%; border-radius: 8px;
+            border: 1px solid #3a3a50; margin-top: 10px;
+            touch-action: none;
+        }
+        .keys { font-size: 13px; color: #9090a0; margin-top: 10px; }
+        .keys b { color: #01cdfe; }
+        .note { font-size: 13px; color: #9090a0; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>NEON 8</h1>
+    <p class="subtitle">Runner synthwave dont le monde entier — crêtes, soleil, étoiles, obstacles — est généré en direct par la dynamique SU(3) du Code 8. Chaque graine produit un monde unique et reproductible.</p>
+
+    <div class="controls">
+        <label>Graine du monde <input type="number" id="seed" value="7" min="0" step="1"></label>
+        <button id="newseed">Nouvelle graine</button>
+        <button id="reload">Recharger le monde</button>
+    </div>
+
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <p class="keys">
+        <b>&#8592; / &#8594;</b> changer de voie &nbsp;·&nbsp; <b>Espace / &#8593;</b> sauter &nbsp;·&nbsp;
+        <b>P</b> pause &nbsp;·&nbsp; <b>M</b> son &nbsp;·&nbsp; <b>N</b> nouvelle graine<br>
+        Mobile : balayer pour changer de voie, toucher pour sauter.
+    </p>
+
+    <p class="note">
+        Monde et obstacles générés par l'algorithme open-source <a href="https://github.com/loicbachetta06-8/Code-8">Code 8</a>
+        (réseau de fréquences 8×8, nombre d'or, symétrie SU(3) — CC BY-NC-SA 4.0).<br>
+        Le même moteur produit les <a href="gallery.html">œuvres fractales</a> et les
+        <a href="assets/README.md">assets de jeu</a> du dépôt. Usage commercial :
+        <a href="mailto:loicbachetta06@gmail.com">loicbachetta06@gmail.com</a>.
+    </p>
+
+    <script>
+        "use strict";
+
+        // ===== Code 8 engine (ported from code8/generator.py + landscape.py) =====
+
+        const PHI = (1 + Math.sqrt(5)) / 2;
+
+        const F_ABC = {
+            "1,2,3": 1.0,
+            "1,4,7": 0.5, "1,5,6": 0.5,
+            "2,4,6": 0.5, "2,5,7": 0.5,
+            "3,4,5": 0.5, "3,6,7": 0.5,
+            "4,5,8": Math.sqrt(3) / 2, "6,7,8": Math.sqrt(3) / 2
+        };
+
+        function getF(a, b, c) {
+            if (F_ABC[a + "," + b + "," + c] !== undefined) return F_ABC[a + "," + b + "," + c];
+            if (F_ABC[b + "," + c + "," + a] !== undefined) return F_ABC[b + "," + c + "," + a];
+            if (F_ABC[c + "," + a + "," + b] !== undefined) return F_ABC[c + "," + a + "," + b];
+            if (F_ABC[a + "," + c + "," + b] !== undefined) return -F_ABC[a + "," + c + "," + b];
+            if (F_ABC[b + "," + a + "," + c] !== undefined) return -F_ABC[b + "," + a + "," + c];
+            if (F_ABC[c + "," + b + "," + a] !== undefined) return -F_ABC[c + "," + b + "," + a];
+            return 0.0;
+        }
+
+        const A = (() => {
+            const m = Array.from({ length: 8 }, () => new Float64Array(8));
+            for (let i = 0; i < 8; i++)
+                for (let j = 0; j < 8; j++)
+                    for (let mm = 0; mm < 8; mm++)
+                        m[i][j] += getF(mm + 1, i + 1, j + 1);
+            return m;
+        })();
+
+        const H = new Float64Array([8, 0, 0, 0, 0, 0, 0, 0]);
+
+        function mulberry32(seed) {
+            let t = seed >>> 0;
+            return function () {
+                t += 0x6D2B79F5;
+                let r = Math.imul(t ^ (t >>> 15), 1 | t);
+                r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
+                return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        // One evolution step on an 8x8 state (code8.generator.step).
+        function step8(v) {
+            const rot = Array.from({ length: 8 }, () => new Float64Array(8));
+            for (let i = 0; i < 8; i++)
+                for (let j = 0; j < 8; j++) {
+                    let s = 0;
+                    for (let k = 0; k < 8; k++) s += A[i][k] * v[k][j];
+                    rot[i][j] = s;
+                }
+            const total = new Float64Array(8);
+            for (let i = 0; i < 8; i++)
+                for (let d = 0; d < 8; d++) total[d] += v[i][d];
+            for (let i = 0; i < 8; i++)
+                for (let d = 0; d < 8; d++) {
+                    const delta = (H[d] - total[d]) / 8.0;
+                    v[i][d] = Math.tanh(rot[i][d] / PHI + delta);
+                }
+            return v;
+        }
+
+        // Chaos-based pseudo-random bits (code8.generator.generate_random_bits).
+        function generateRandomBits(seed, iterations, numBits) {
+            const rng = mulberry32(seed);
+            const gauss = () => {
+                const u1 = Math.max(rng(), 1e-12);
+                const u2 = rng();
+                return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+            };
+            const v = Array.from({ length: 8 }, () =>
+                Float64Array.from({ length: 8 }, () => gauss() * 0.1));
+            const bits = [];
+            while (bits.length < numBits) {
+                for (let it = 0; it < iterations; it++) step8(v);
+                for (let i = 0; i < 8 && bits.length < numBits; i++)
+                    for (let d = 0; d < 8; d++) {
+                        const y = (v[i][d] + 1.0) / 2.0;
+                        const k = Math.floor(y * 65536);
+                        for (let j = 0; j < 8; j++) bits.push((k >> j) & 1);
+                    }
+            }
+            return bits;
+        }
+
+        // Deterministic bit consumer: turns the Code 8 bit stream into decisions.
+        function makeBitPicker(bits) {
+            let pos = 0;
+            const nextBit = () => bits[pos++ % bits.length];
+            const nextInt = (n) => {
+                let acc = 0;
+                for (let k = 0; k < 8; k++) acc = acc * 2 + nextBit();
+                return acc % n;
+            };
+            return { nextBit, nextInt };
+        }
+
+        // Per-column ridge signal in [-1, 1], periodic in X
+        // (code8.landscape._ridge_signal, seed via in-browser RNG).
+        function ridgeSignal(width, depth, seed) {
+            const r = new Float64Array(width);
+            const k = new Float64Array(8);
+            const phase = new Float64Array(8);
+            for (let idx = 0; idx < 8; idx++) {
+                k[idx] = idx + 1;
+                phase[idx] = Math.cos(Math.PI * (3 - Math.sqrt(5)) * (idx + 1));
+            }
+            const rng = seed === null ? null : mulberry32(seed);
+            const gauss = () => {
+                const u1 = Math.max(rng(), 1e-12);
+                const u2 = rng();
+                return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+            };
+            let v = Array.from({ length: width }, (_, x) => {
+                const c = x * (2 * Math.PI / width);
+                const m = Array.from({ length: 8 }, () => new Float64Array(8));
+                for (let i = 0; i < 8; i++)
+                    for (let j = 0; j < 8; j++)
+                        m[i][j] = Math.sin(k[i] * c + k[j] * phase[j])
+                            + (rng ? 0.05 * gauss() : 0);
+                return m;
+            });
+            for (let d = 0; d < depth; d++)
+                for (let x = 0; x < width; x++) step8(v[x]);
+            let min = Infinity, max = -Infinity;
+            for (let x = 0; x < width; x++) {
+                let s = 0;
+                for (let i = 0; i < 8; i++) s += v[x][i][0];
+                r[x] = s;
+                if (s < min) min = s;
+                if (s > max) max = s;
+            }
+            if (max - min < 1e-12) return r.fill(0);
+            for (let x = 0; x < width; x++) r[x] = 2 * (r[x] - min) / (max - min) - 1;
+            return r;
+        }
+
+        // ===== Game =====
+
+        if (typeof document !== "undefined") {
+
+            const W = 960, HGT = 540;
+            const HORIZON = 300, ROAD_BOTTOM = HGT;
+            const N_LANES = 3;
+            const PLAYER_T = 0.86;
+            const RIDGE_N = 256;
+
+            const canvas = document.getElementById("game");
+            const ctx = canvas.getContext("2d");
+
+            let seed = 7;
+            let world = null;
+            let state = "menu";
+            let best = 0;
+            try { best = parseInt(localStorage.getItem("neon8-best") || "0", 10) || 0; } catch (e) {}
+
+            const LANE_SPREAD = (t) => 8 + t * 244;
+
+            function laneX(lane, t) {
+                return W / 2 + (lane - (N_LANES - 1) / 2) * LANE_SPREAD(t);
+            }
+            function roadY(t) {
+                const s = Math.pow(t, 1.7);
+                return HORIZON + 4 + s * (ROAD_BOTTOM - HORIZON - 4);
+            }
+
+            function buildWorld(sd) {
+                const picker = makeBitPicker(generateRandomBits(sd, 100, 512));
+                const ridges = [];
+                for (let l = 0; l < 4; l++)
+                    ridges.push(ridgeSignal(RIDGE_N, 5 + l, sd + 1 + l * 7919));
+                const stars = [];
+                for (let s = 0; s < 90; s++)
+                    stars.push({
+                        x: picker.nextInt(W), y: picker.nextInt(HORIZON - 60),
+                        r: 0.5 + picker.nextInt(15) / 10, tw: picker.nextBit()
+                    });
+                const sunX = 160 + picker.nextInt(W - 320);
+                return { ridges, stars, sunX, picker };
+            }
+
+            function resetGame(sd) {
+                seed = sd;
+                world = buildWorld(sd);
+                world.picker = makeBitPicker(generateRandomBits(sd + 999983, 100, 512));
+                player = { lane: 1, x: laneX(1, PLAYER_T), y: roadY(PLAYER_T), vy: 0, jump: false };
+                obstacles = [];
+                distance = 0;
+                speed = 260;
+                worldT = 0;
+                nextSpawn = 0.5;
+                paused = false;
+            }
+
+            let player, obstacles, distance, speed, worldT, nextSpawn, paused;
+
+            function jump() {
+                if (state === "menu") { state = "run"; return; }
+                if (state === "over") { resetGame(seed); state = "run"; return; }
+                if (!player.jump) {
+                    player.vy = -460;
+                    player.jump = true;
+                    blip(520, 0.08);
+                }
+            }
+
+            function moveLane(dir) {
+                if (state !== "run") return;
+                player.lane = Math.max(0, Math.min(N_LANES - 1, player.lane + dir));
+            }
+
+            // Simple WebAudio synth, no assets.
+            let audioCtx = null, muted = false;
+            function blip(freq, dur) {
+                if (muted) return;
+                try {
+                    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = "square";
+                    o.frequency.value = freq;
+                    g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+                    o.connect(g).connect(audioCtx.destination);
+                    o.start();
+                    o.stop(audioCtx.currentTime + dur);
+                } catch (e) {}
+            }
+
+            function update(dt) {
+                if (state !== "run" || paused) return;
+                distance += speed * dt / 10;
+                speed = Math.min(640, 260 + distance * 1.1);
+                const tRate = (speed / 400) * 0.55;
+                worldT += tRate * dt;
+
+                if (player.jump) {
+                    player.vy += 1300 * dt;
+                    player.y += player.vy * dt;
+                    const ground = roadY(PLAYER_T);
+                    if (player.y >= ground) { player.y = ground; player.vy = 0; player.jump = false; }
+                }
+                player.x += (laneX(player.lane, PLAYER_T) - player.x) * Math.min(1, dt * 12);
+
+                if (worldT >= nextSpawn) {
+                    const p = world.picker;
+                    const type = p.nextInt(10) < 6 ? "pyramid" : "gate";
+                    const lane = p.nextInt(N_LANES);
+                    obstacles.push({ type, lane, t: 0.0 });
+                    if (p.nextInt(4) === 0 && speed > 320) {
+                        const other = (lane + 1 + p.nextInt(N_LANES - 1)) % N_LANES;
+                        obstacles.push({ type: p.nextInt(10) < 6 ? "pyramid" : "gate", lane: other, t: -0.06 });
+                    }
+                    nextSpawn = worldT + (0.9 + p.nextInt(60) / 100) * tRate;
+                }
+
+                for (const ob of obstacles) ob.t += tRate * dt;
+                obstacles = obstacles.filter(ob => ob.t < 1.25);
+
+                const py = player.y;
+                const laneSpacing = LANE_SPREAD(PLAYER_T);
+                for (const ob of obstacles) {
+                    if (Math.abs(ob.t - PLAYER_T) > 0.045) continue;
+                    if (ob.lane !== Math.round((player.x - W / 2) / laneSpacing + 1)) continue;
+                    const base = roadY(ob.t);
+                    const h = 26 + Math.max(0, ob.t * ROAD_BOTTOM - HORIZON) * 0.16;
+                    if (ob.type === "pyramid") {
+                        if (py > base - h * 0.8) { gameOver(); return; }
+                    } else {
+                        const beamBottom = base - h * 1.05, beamTop = base - h * 2.6;
+                        if (py - 26 < beamBottom && py + 14 > beamTop) { gameOver(); return; }
+                    }
+                }
+            }
+
+            function gameOver() {
+                state = "over";
+                blip(120, 0.4);
+                const score = Math.floor(distance);
+                if (score > best) {
+                    best = score;
+                    try { localStorage.setItem("neon8-best", String(best)); } catch (e) {}
+                }
+            }
+
+            function drawRidge(r, offset, baseY, amp, color, alpha) {
+                ctx.beginPath();
+                ctx.moveTo(0, HORIZON + 60);
+                for (let x = 0; x <= W; x += 4) {
+                    const u = ((x + offset) / W) * RIDGE_N;
+                    const i0 = Math.floor(u) % RIDGE_N, i1 = (i0 + 1) % RIDGE_N;
+                    const f = u - Math.floor(u);
+                    const v = r[i0] * (1 - f) + r[i1] * f;
+                    ctx.lineTo(x, baseY - (v * 0.5 + 0.5) * amp);
+                }
+                ctx.lineTo(W, HORIZON + 60);
+                ctx.closePath();
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = color;
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+
+            function draw(t) {
+                // sky
+                const sky = ctx.createLinearGradient(0, 0, 0, HORIZON);
+                sky.addColorStop(0, "#2b1e4e");
+                sky.addColorStop(0.75, "#e8925a");
+                sky.addColorStop(1, "#f7b267");
+                ctx.fillStyle = sky;
+                ctx.fillRect(0, 0, W, HORIZON + 60);
+
+                // stars
+                for (const s of world.stars) {
+                    ctx.globalAlpha = s.tw ? 0.85 : 0.4;
+                    ctx.fillStyle = "#fff";
+                    ctx.fillRect(s.x, s.y, s.r, s.r);
+                }
+                ctx.globalAlpha = 1;
+
+                // sun with scanlines
+                const sunY = 150, sunR = 58;
+                const grad = ctx.createRadialGradient(world.sunX, sunY, sunR * 0.2, world.sunX, sunY, sunR * 3);
+                grad.addColorStop(0, "rgba(255,113,206,0.35)");
+                grad.addColorStop(1, "rgba(255,113,206,0)");
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, W, HORIZON + 60);
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, 0, W, HORIZON);
+                ctx.clip();
+                const sunGrad = ctx.createLinearGradient(0, sunY - sunR, 0, sunY + sunR);
+                sunGrad.addColorStop(0, "#ffe29a");
+                sunGrad.addColorStop(1, "#ff71ce");
+                ctx.fillStyle = sunGrad;
+                ctx.beginPath();
+                ctx.arc(world.sunX, sunY, sunR, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.arc(world.sunX, sunY, sunR, 0, Math.PI * 2);
+                ctx.clip();
+                ctx.fillStyle = "#2b1e4e";
+                for (let i = 0; i < 6; i++)
+                    ctx.fillRect(world.sunX - sunR, sunY + 6 + i * 10, sunR * 2, 2 + i);
+                ctx.restore();
+
+                // mountain ridges (Code 8 field, 4 layers far -> near)
+                const cols = ["#8ea6c9", "#5d5a8e", "#33305e", "#16142e"];
+                for (let l = 0; l < 4; l++)
+                    drawRidge(world.ridges[l], t * (14 + l * 22) * (speed / 400),
+                        HORIZON + 26 + l * 14, 60 + l * 34, cols[l], 1);
+
+                // road surface
+                const road = ctx.createLinearGradient(0, HORIZON, 0, HGT);
+                road.addColorStop(0, "#120c22");
+                road.addColorStop(1, "#241640");
+                ctx.fillStyle = road;
+                ctx.fillRect(0, HORIZON, W, HGT - HORIZON);
+
+                // neon horizon line
+                ctx.fillStyle = "#01cdfe";
+                ctx.shadowColor = "#01cdfe";
+                ctx.shadowBlur = 12;
+                ctx.fillRect(0, HORIZON - 2, W, 3);
+                ctx.shadowBlur = 0;
+
+                // perspective grid
+                ctx.strokeStyle = "rgba(1,205,254,0.35)";
+                ctx.lineWidth = 1;
+                for (let lane = 0; lane < N_LANES; lane++) {
+                    ctx.beginPath();
+                    ctx.moveTo(W / 2 + (lane - 1) * 8, HORIZON);
+                    ctx.lineTo(W / 2 + (lane - 1) * 252, HGT);
+                    ctx.stroke();
+                }
+                ctx.beginPath();
+                ctx.moveTo(W / 2 - 8, HORIZON); ctx.lineTo(W / 2 - 126, HGT);
+                ctx.moveTo(W / 2 + 8, HORIZON); ctx.lineTo(W / 2 + 126, HGT);
+                ctx.stroke();
+                ctx.strokeStyle = "rgba(255,113,206,0.5)";
+                for (let n = 0; n < 14; n++) {
+                    let z = (n / 14 + (t * speed / 400 * 0.9) % (1 / 14)) % 1;
+                    const y = roadY(z);
+                    ctx.globalAlpha = 0.25 + z * 0.6;
+                    ctx.beginPath();
+                    ctx.moveTo(0, y); ctx.lineTo(W, y);
+                    ctx.stroke();
+                }
+                ctx.globalAlpha = 1;
+
+                // obstacles
+                for (const ob of obstacles) {
+                    if (ob.t < 0.02) continue;
+                    const base = roadY(ob.t);
+                    const scale = 0.06 + ob.t * 1.1;
+                    const x = laneX(ob.lane, ob.t);
+                    const h = 34 * scale + 6;
+                    if (ob.type === "pyramid") {
+                        ctx.fillStyle = "#ff71ce";
+                        ctx.shadowColor = "#ff71ce";
+                        ctx.shadowBlur = 10;
+                        ctx.beginPath();
+                        ctx.moveTo(x, base - h * 1.4);
+                        ctx.lineTo(x + h, base);
+                        ctx.lineTo(x - h, base);
+                        ctx.closePath();
+                        ctx.fill();
+                    } else {
+                        const beamTop = base - h * 2.6, beamBottom = base - h * 1.05;
+                        ctx.fillStyle = "#05ffa1";
+                        ctx.shadowColor = "#05ffa1";
+                        ctx.shadowBlur = 10;
+                        ctx.fillRect(x - h * 1.4, beamTop, h * 2.8, beamBottom - beamTop);
+                        ctx.fillRect(x - h * 1.4, beamBottom, 5, base - beamBottom);
+                        ctx.fillRect(x + h * 1.4 - 5, beamBottom, 5, base - beamBottom);
+                    }
+                    ctx.shadowBlur = 0;
+                }
+
+                // player pod
+                {
+                    const x = player.x, y = player.y;
+                    ctx.save();
+                    ctx.translate(x, y);
+                    ctx.fillStyle = "#01cdfe";
+                    ctx.shadowColor = "#01cdfe";
+                    ctx.shadowBlur = 16;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -26);
+                    ctx.lineTo(22, 10);
+                    ctx.lineTo(8, 6);
+                    ctx.lineTo(0, 14);
+                    ctx.lineTo(-8, 6);
+                    ctx.lineTo(-22, 10);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.fillStyle = "#fff";
+                    ctx.fillRect(-3, -18, 6, 10);
+                    ctx.restore();
+                    ctx.shadowBlur = 0;
+                }
+
+                // HUD
+                ctx.font = "bold 16px Arial";
+                ctx.fillStyle = "#eaeaf0";
+                ctx.textAlign = "left";
+                ctx.fillText("DIST " + Math.floor(distance) + " m", 16, 28);
+                ctx.fillText("RECORD " + best, 16, 50);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#ffd479";
+                ctx.fillText("Graine " + seed, W - 16, 28);
+                if (paused && state === "run") {
+                    ctx.textAlign = "center";
+                    ctx.fillStyle = "#eaeaf0";
+                    ctx.font = "bold 30px Arial";
+                    ctx.fillText("PAUSE", W / 2, HGT / 2);
+                }
+
+                if (state === "menu") {
+                    ctx.fillStyle = "rgba(16,16,24,0.72)";
+                    ctx.fillRect(0, 0, W, HGT);
+                    ctx.textAlign = "center";
+                    ctx.fillStyle = "#ff71ce";
+                    ctx.font = "bold 54px Arial";
+                    ctx.fillText("NEON 8", W / 2, 200);
+                    ctx.fillStyle = "#eaeaf0";
+                    ctx.font = "18px Arial";
+                    ctx.fillText("Monde #" + seed + " — généré par la dynamique SU(3) du Code 8", W / 2, 244);
+                    ctx.fillStyle = "#01cdfe";
+                    ctx.font = "bold 22px Arial";
+                    ctx.fillText("Espace / toucher pour démarrer", W / 2, 320);
+                }
+                if (state === "over") {
+                    ctx.fillStyle = "rgba(16,16,24,0.72)";
+                    ctx.fillRect(0, 0, W, HGT);
+                    ctx.textAlign = "center";
+                    ctx.fillStyle = "#ff71ce";
+                    ctx.font = "bold 44px Arial";
+                    ctx.fillText("COLLISION", W / 2, 210);
+                    ctx.fillStyle = "#eaeaf0";
+                    ctx.font = "20px Arial";
+                    ctx.fillText("Distance : " + Math.floor(distance) + " m — Record : " + best, W / 2, 254);
+                    ctx.fillStyle = "#01cdfe";
+                    ctx.font = "bold 20px Arial";
+                    ctx.fillText("Espace pour rejouer — N pour un nouveau monde", W / 2, 300);
+                }
+            }
+
+            // input
+            document.addEventListener("keydown", (ev) => {
+                if (["ArrowLeft", "ArrowRight", " ", "ArrowUp"].includes(ev.key)) ev.preventDefault();
+                if (ev.key === "ArrowLeft" || ev.key === "q" || ev.key === "a") moveLane(-1);
+                else if (ev.key === "ArrowRight" || ev.key === "d") moveLane(1);
+                else if (ev.key === " " || ev.key === "ArrowUp" || ev.key === "w") jump();
+                else if (ev.key === "p" && state === "run") paused = !paused;
+                else if (ev.key === "m") muted = !muted;
+                else if (ev.key === "n") {
+                    document.getElementById("seed").value = Math.floor(Math.random() * 1000000);
+                    resetGame(parseInt(document.getElementById("seed").value, 10));
+                    state = "run";
+                }
+            });
+
+            let touchStart = null;
+            canvas.addEventListener("touchstart", (ev) => {
+                ev.preventDefault();
+                touchStart = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+            });
+            canvas.addEventListener("touchend", (ev) => {
+                ev.preventDefault();
+                if (!touchStart) return;
+                const dx = ev.changedTouches[0].clientX - touchStart.x;
+                if (Math.abs(dx) > 30) moveLane(dx > 0 ? 1 : -1);
+                else jump();
+                touchStart = null;
+            });
+            canvas.addEventListener("mousedown", () => jump());
+
+            document.getElementById("newseed").addEventListener("click", () => {
+                document.getElementById("seed").value = Math.floor(Math.random() * 1000000);
+                resetGame(parseInt(document.getElementById("seed").value, 10));
+                state = "run";
+            });
+            document.getElementById("reload").addEventListener("click", () => {
+                resetGame(parseInt(document.getElementById("seed").value, 10) || 0);
+                state = "run";
+            });
+            document.getElementById("seed").addEventListener("change", () => {
+                resetGame(parseInt(document.getElementById("seed").value, 10) || 0);
+                state = "menu";
+            });
+
+            // main loop
+            resetGame(seed);
+            let last = performance.now();
+            function frame(now) {
+                const dt = Math.min((now - last) / 1000, 0.05);
+                last = now;
+                update(dt);
+                draw(now / 1000);
+                requestAnimationFrame(frame);
+            }
+            requestAnimationFrame(frame);
+        }
+    </script>
+</body>
+</html>
