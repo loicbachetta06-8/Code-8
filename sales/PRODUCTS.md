@@ -13,6 +13,7 @@ Chaque produit est **reproductible par graine** — signature vérifiable.
 | 5 | **Licences commerciales `code8-fractal`** — bibliothèque pour entreprises | contact direct / GitHub Sponsors | 200–5 000 € | ✅ prêt (`LICENSE-COMMERCIAL.md`) |
 | 6 | **Formation** — « Créer de l'art fractal avec les symétries SU(3) » | Gumroad, Udemy | 29–49 € | ✅ 6 chapitres rédigés (`course/`) ; reste mise en page/vidéo |
 | 7 | **Galerie web** — vitrine gratuite qui vend le reste | GitHub Pages (déjà déployée à la fusion) | gratuit (acquisition) | ✅ prête (`gallery.html`) |
+| 8 | **Jeu vitrine NEON 8** — runner synthwave jouable au navigateur, mondes générés par graine ; montre les packs en action | GitHub Pages, itch.io (HTML5) | gratuit (acquisition) | ✅ prêt (`game.html`) |
 
 ## Ordre de mise en vente recommandé
 

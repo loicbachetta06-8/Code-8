@@ -58,6 +58,10 @@ See [PUBLISHING.md](PUBLISHING.md): merge the PR, add the `PYPI_API_TOKEN` secre
 
 A live gallery runs entirely in the browser (same algorithm as the package, zero dependencies): [gallery.html](gallery.html) — pick a seed, render, download the PNG. Every seed produces a unique, reproducible artwork.
 
+### 🎮 Showcase game: NEON 8
+
+A playable synthwave runner, also zero-dependency and seed-reproducible: [game.html](game.html). The entire world — 4 parallax mountain ridges, sun position, starfield and every obstacle — is generated live by the Code 8 dynamics (SU(3) evolution + 8×8 frequency lattice + chaos bit stream). Same seed, same world, same obstacles.
+
 ### 🐍 Python package (`code8-fractal`)
 
 The algorithms are packaged as an installable library with a command-line interface:
