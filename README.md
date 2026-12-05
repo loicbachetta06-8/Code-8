@@ -9,6 +9,8 @@ This repository contains the open-source algorithms and technical specifications
 
 The Code 8 is a mathematical framework that reveals deep connections between fractal geometry, particle physics (SU(3) and the 56 Standard Model particles), quantum error correction ([[8,3,3]] code), and a wide range of technological applications.
 
+**Positioning (honest pitch)**: original visuals from a single mathematical engine — seed-reproducible and verifiable across independent implementations (Python and browser JavaScript), so every artwork and asset is provably signed. The protection is the dual license and the brand, not secrecy: the code is public.
+
 ### 📂 Repository Contents
 
 - `/algorithms/` – Pseudo-code and Python implementations of core algorithms.

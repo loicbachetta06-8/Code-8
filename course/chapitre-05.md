@@ -57,7 +57,10 @@ Le dépôt fournit tout prêt : `sales/itch-io-page.md` (FR et EN),
 
 Erreurs classiques : vendre trop cher au début (zéro avis = zéro vente) ;
 brader pour toujours (les prix se relèvent mal) ; vendre des images seules
-sans licence claire (litiges).
+sans licence claire (litiges) ; promettre l'exclusivité (« personne ne peut
+générer ces visuels ») — faux et réfutable publiquement. L'argument honnête
+vend mieux : moteur mathématique unique, visuels originaux, signature
+vérifiable par graine ; la protection, c'est la licence et la marque.
 
 ## 5.4 La boucle d'acquisition (gratuite)
 

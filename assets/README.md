@@ -40,9 +40,10 @@ Plateformes : itch.io (le plus simple pour démarrer), Fab/Unity Asset Store
 
 ## Reproductibilité = argument de vente
 
-Chaque asset a une graine : l'acheteur peut régénérer, vérifier, et vous
-pouvez produire des variantes à l'infini ("Vol. 2", "Vol. 3"...) sans
-travail artistique supplémentaire.
+Un moteur mathématique unique (ni bruit procédural standard, ni IA
+générative), des assets signés par graine : l'acheteur peut régénérer,
+vérifier, et vous pouvez produire des variantes à l'infini ("Vol. 2",
+"Vol. 3"...) sans travail artistique supplémentaire.
 
 Licence : © 2026 Loïc Bachetta — CC BY-NC-SA 4.0 en public ;
 licence commerciale obligatoire pour intégration dans un jeu vendu

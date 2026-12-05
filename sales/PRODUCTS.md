@@ -4,6 +4,35 @@ Tout est généré depuis un seul moteur : la structure fractale Code 8
 (8 dimensions, réseau de fréquences 8×8, nombre d'or, symétrie SU(3)).
 Chaque produit est **reproductible par graine** — signature vérifiable.
 
+## Positionnement — l'argument central (et ce qu'il ne faut pas dire)
+
+L'argument de vente tient en une phrase :
+
+> Des visuels originaux, générés par un moteur mathématique unique,
+> reproductibles et vérifiables par graine — chaque œuvre est signée.
+
+Les trois piliers, tous prouvables :
+
+1. **Style original** : la combinaison constante d'évolution SU(3) +
+   réseau 8×8 + nombre d'or ne ressemble ni au bruit procédural standard
+   (Perlin/simplex) ni aux sorties d'IA générative.
+2. **Signature vérifiable** : même graine → même image, démontré à
+   l'identique entre deux implémentations indépendantes (Python
+   `code8-fractal` et JavaScript du navigateur). Provenance prouvable,
+   à vie.
+3. **Un moteur, une famille** : art, terrains, parallaxe, textures et
+   jeu sortent de la même structure — cohérence esthétique que des
+   assets hétérogènes n'ont pas.
+
+**À ne jamais écrire** dans un argumentaire : « personne ne peut générer
+ces visuels », « technologie exclusive/inviolable », « impossible à
+copier ». Le code est public (CC BY-NC-SA) : techniquement, quiconque le
+clone obtient les mêmes images, et des IA génératives produisent du
+synthwave similaire. La protection est **légale** (double licence) et
+**par la marque + le corpus** (nom, histoire SU(3), cours, galerie), pas
+technique. Tout texte qui prétend le contraire nous expose à être
+contredit publiquement.
+
 | # | Produit | Où le vendre | Prix indicatif | État |
 |---|---------|--------------|----------------|------|
 | 1 | **Pack Terrains** — heightmaps 16 bits tuilables + aperçus | itch.io, Fab, Asset Store | 7,99 € | ✅ prêt (`assets/`) |
