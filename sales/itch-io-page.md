@@ -56,10 +56,16 @@ code8 art --tileable --seed 99 --size 1024 --out texture.png
 
 ### Pourquoi ces assets sont différents
 
+Un **moteur mathématique unique** (structure SU(3), réseau de fréquences
+8×8, nombre d'or) — ni du bruit procédural standard, ni de l'image générée
+par IA : chaque visuel sort d'une dynamique fractale définie, et tout le
+pack est cohérent esthétiquement.
+
 Chaque asset est défini par une **graine** (un simple nombre) : l'image est
-**reproductible à l'identique** sur toute machine, pour toujours. Vous pouvez
+**reproductible à l'identique** sur toute machine, pour toujours — vérifié
+entre deux implémentations indépendantes (Python et JavaScript). Vous pouvez
 vérifier, régénérer, décliner en série — et les graines font office de
-signature pour vos versions.
+signature prouvable pour vos versions.
 
 ### Licence
 
@@ -100,8 +106,15 @@ pip install code8-fractal
 code8 heightmap --size 2048 --seed 42 --tileable --out terrain.png
 ```
 
+One **unique mathematical engine** (SU(3) structure, 8×8 frequency lattice,
+golden ratio) — neither standard procedural noise nor AI-generated imagery:
+the whole pack comes from one defined fractal dynamics and stays visually
+coherent.
+
 Every asset is defined by a **seed**: fully reproducible, forever, on any
-machine. Verify, regenerate, build series.
+machine — verified across two independent implementations (Python and
+JavaScript). Verify, regenerate, build series — seeds act as provable
+signatures for your versions.
 
 ### License
 
