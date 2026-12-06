@@ -16,6 +16,7 @@ Chaque produit est **reproductible par graine** — signature vérifiable.
 | 8 | **Jeu vitrine NEON 8** — runner synthwave jouable au navigateur, mondes générés par graine ; montre les packs en action | GitHub Pages, itch.io (HTML5) | gratuit (acquisition) | ✅ prêt (`game.html`) |
 | 9 | **Certificats de provenance** — vérificateur pixel-exact (web + CLI) : prouve qu'une œuvre vient du Code 8 avec telle graine ; base d'un service d'authentification pour l'art génératif | gratuit en ligne (`verify.html`) ; service de certification sur devis | gratuit → devis | ✅ prêt (`verify.html`, `code8 verify`) |
     ↳ Fiche commerciale dédiée : [sales/verify-service.md](verify-service.md)
+| 10 | **NEON 8 Mobile (Bloxks)** — portage mobile du runner : assets pack, prompt Bloxks, game design prêts ; gratuit + pub récompensée + skins 0,99 € | App Store / Play Store via Bloxks | gratuit + IAP | ✅ matériel prêt ([sales/bloxks-prompt.md](bloxks-prompt.md), [sales/bloxks-game-design.md](bloxks-game-design.md), [sales/bloxks-assets/](bloxks-assets/))
 
 ## Ordre de mise en vente recommandé
 
