@@ -49,6 +49,37 @@ def main(argv=None):
     p_demo = sub.add_parser("demo", help="train the fractal model on dummy data")
     p_demo.add_argument("--epochs", type=int, default=10)
 
+    p_ver = sub.add_parser("verify",
+                           help="prove an image was rendered by this engine")
+    p_ver.add_argument("--image", required=True)
+    p_ver.add_argument("--seed", type=int, default=None,
+                       help="claimed seed (omit with --search)")
+    p_ver.add_argument("--depth", type=int, default=8)
+    p_ver.add_argument("--tileable", action="store_true")
+    p_ver.add_argument("--search", action="store_true",
+                       help="scan seeds 0..max-seed for an exact match")
+    p_ver.add_argument("--max-seed", type=int, default=999)
+
+    p_serve = sub.add_parser("serve",
+                             help="run the HTTP verification API (loopback by default)")
+    p_serve.add_argument("--host", default="127.0.0.1")
+    p_serve.add_argument("--port", type=int, default=8077)
+    p_serve.add_argument("--token", default=None,
+                         help="require 'Authorization: Bearer <token>' "
+                              "(default: CODE8_API_TOKEN env)")
+    p_serve.add_argument("--rate-limit", type=int, default=120,
+                         help="requests per minute per IP")
+
+    p_draw = sub.add_parser("draw",
+                            help="verifiable giveaway draw (CODE8-DRAW v1)")
+    p_draw.add_argument("--names", default=None,
+                        help="comma-separated participant names")
+    p_draw.add_argument("--file", default=None,
+                        help="text file with one participant per line")
+    p_draw.add_argument("--seed", type=int, required=True,
+                        help="public seed announced before the draw")
+    p_draw.add_argument("--winners", type=int, default=1)
+
     args = parser.parse_args(argv)
 
     if args.command == "art":
@@ -73,6 +104,63 @@ def main(argv=None):
                           depth=args.depth, seed=args.seed,
                           n_layers=args.layers)
         print(f"Saved parallax background to {args.out}")
+    elif args.command == "verify":
+        from .verify import certificate, search_seed, verify_image
+
+        if args.search:
+            if args.seed is not None:
+                parser.error("--search scans seeds: omit --seed")
+            matches = search_seed(args.image, depth=args.depth,
+                                  tileable=args.tileable,
+                                  max_seed=args.max_seed)
+            if not matches:
+                print(f"No exact match for seeds 0..{args.max_seed} "
+                      f"(depth={args.depth}, tileable={args.tileable}).")
+            for res in matches:
+                print(certificate(res))
+        else:
+            if args.seed is None:
+                parser.error("--seed is required (or use --search)")
+            res = verify_image(args.image, args.seed, depth=args.depth,
+                               tileable=args.tileable)
+            if res["ok"]:
+                print("VERIFIED — provenance confirmed.")
+                print(certificate(res))
+            else:
+                reason = res.get("reason",
+                                 f"match {res['match_pct']:.1f} % (pixel-exact expected)")
+                print(f"NOT VERIFIED: {reason}")
+    elif args.command == "draw":
+        from .draw import draw_certificate, draw_winners, normalize_names
+
+        if args.file:
+            with open(args.file, encoding="utf-8") as fh:
+                raw = fh.read().splitlines()
+        elif args.names:
+            raw = args.names.split(",")
+        else:
+            parser.error("--names or --file is required")
+        names = normalize_names(raw)
+        if len(names) < 2:
+            parser.error("at least 2 distinct participants are required")
+        winners, digests, _ = draw_winners(names, args.seed, args.winners)
+        canonical, fingerprint = draw_certificate(names, args.seed,
+                                                  winners, digests)
+        print("GAGNANT(S) : " + ", ".join(winners))
+        print("Graine publique : " + str(args.seed))
+        print("Digests des slots :")
+        for d in digests:
+            print("  " + d)
+        print("Empreinte du certificat : " + fingerprint)
+        print(canonical)
+    elif args.command == "serve":
+        import os
+
+        from .api import serve
+
+        serve(host=args.host, port=args.port,
+              token=args.token or os.environ.get("CODE8_API_TOKEN"),
+              rate_limit=args.rate_limit)
     elif args.command == "demo":
         import numpy as np
 

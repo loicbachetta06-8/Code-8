@@ -62,6 +62,49 @@ A live gallery runs entirely in the browser (same algorithm as the package, zero
 
 A playable synthwave runner, also zero-dependency and seed-reproducible: [game.html](game.html). The entire world — 4 parallax mountain ridges, sun position, starfield and every obstacle — is generated live by the Code 8 dynamics (SU(3) evolution + 8×8 frequency lattice + chaos bit stream). Same seed, same world, same obstacles.
 
+Gameplay v2: 3 lanes, double jump, slide, dash charged by orbs (destroys obstacles), combos ×2–×5, shield pickups, 4 obstacle types (pyramids, gates, low bars, dash-only walls), score = distance + orbs. Keys: ←/→ lanes, Space/↑ jump (×2), ↓ slide, Shift dash, P pause, M sound, N new seed. Mobile: swipe, 2nd finger or DASH button.
+
+### 🔍 Provenance verification
+
+Every seed-rendered artwork is **provable**: the verifier re-renders the claimed origin and compares pixel-exactly.
+
+- **Browser works** (gallery lineage): [verify.html](verify.html) — upload the PNG, claim a seed, get a certificate (match %, SHA-256). Unknown seed? A guided 0–999 search finds it.
+- **Python works** (`code8-fractal` lineage): `code8 verify --image œuvre.png --seed 42 [--tileable]`, or `--search` to scan seeds.
+
+Verification is intentionally per-implementation (same noise RNG): browser and Python renders differ by the 5% seed noise the chaotic dynamics amplify, so cross-implementation comparison is not meaningful — each engine signs its own works.
+
+### 🏆 Verifiable draws (CODE8-DRAW v1)
+
+Fair giveaways with public proof: the winner is derived from an announced seed via a SHA-256 chain anyone can recompute.
+
+- **Web**: [draw.html](draw.html) — paste participants, set the public seed, draw, share the certificate.
+- **CLI**: `code8 draw --names "Alice,Bob,Carla" --seed 4242 --winners 2`
+- Web and CLI produce **bit-identical** certificates (spec `CODE8-DRAW v1`, pure SHA-256, no trust required).
+- Sales sheet: [sales/draw-service.md](sales/draw-service.md).
+
+### 🌐 Verification API (self-hosted)
+
+The same proof as an HTTP service, for marketplaces and galleries — stdlib only, binds to loopback by default:
+
+```bash
+export CODE8_API_TOKEN="your-secret"
+code8 serve --port 8077                      # or --token / --host / --rate-limit
+```
+
+```bash
+# check a claim
+curl -H "Authorization: Bearer $CODE8_API_TOKEN" \
+     --data-binary @œuvre.png "http://127.0.0.1:8077/verify?seed=42&depth=8"
+
+# find the seed
+curl -H "Authorization: Bearer $CODE8_API_TOKEN" \
+     --data-binary @œuvre.png "http://127.0.0.1:8077/search?depth=8&max_seed=999"
+
+curl http://127.0.0.1:8077/health
+```
+
+Responses are JSON (`verified`, `match_pct`, `seed`, `size`, `depth`, `sha256`, `certificate`). Auth is optional but enforced via bearer token when set; a per-IP rate limit (120 req/min default) and an 8 MB body cap are built in. Do not expose beyond loopback without a token and HTTPS in front.
+
 ### 🐍 Python package (`code8-fractal`)
 
 The algorithms are packaged as an installable library with a command-line interface:

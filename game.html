@@ -51,11 +51,13 @@
     </div>
 
     <canvas id="game" width="960" height="540"></canvas>
+    <div><button id="dashbtn" style="display:none; margin-top:8px; font-weight:bold; border-color:#01cdfe; color:#01cdfe;">DASH</button></div>
 
     <p class="keys">
-        <b>&#8592; / &#8594;</b> changer de voie &nbsp;·&nbsp; <b>Espace / &#8593;</b> sauter &nbsp;·&nbsp;
+        <b>&#8592; / &#8594;</b> changer de voie &nbsp;·&nbsp; <b>Espace / &#8593;</b> saut (×2 en l'air) &nbsp;·&nbsp;
+        <b>&#8595;</b> glissade &nbsp;·&nbsp; <b>Maj</b> dash &nbsp;·&nbsp;
         <b>P</b> pause &nbsp;·&nbsp; <b>M</b> son &nbsp;·&nbsp; <b>N</b> nouvelle graine<br>
-        Mobile : balayer pour changer de voie, toucher pour sauter.
+        Mobile : balayer pour la voie, ↑ saut (×2), ↓ glissade, 2<sup>e</sup> doigt ou bouton DASH.
     </p>
 
     <p class="note">
@@ -255,30 +257,59 @@
                 seed = sd;
                 world = buildWorld(sd);
                 world.picker = makeBitPicker(generateRandomBits(sd + 999983, 100, 512));
-                player = { lane: 1, x: laneX(1, PLAYER_T), y: roadY(PLAYER_T), vy: 0, jump: false };
+                player = { lane: 1, x: laneX(1, PLAYER_T), y: roadY(PLAYER_T), vy: 0, jump: false, jumps: 0, slideT: 0 };
                 obstacles = [];
+                orbs = [];
                 distance = 0;
                 speed = 260;
                 worldT = 0;
                 nextSpawn = 0.5;
                 paused = false;
+                orbPoints = 0;
+                comboCount = 0;
+                comboT = 0;
+                dashCharge = 0;
+                dashT = 0;
+                invT = 0;
+                shield = false;
+                slowT = 0;
             }
 
-            let player, obstacles, distance, speed, worldT, nextSpawn, paused;
+            let player, obstacles, orbs, distance, speed, worldT, nextSpawn, paused;
+            let orbPoints, comboCount, comboT, dashCharge, dashT, invT, shield, slowT;
 
             function jump() {
                 if (state === "menu") { state = "run"; return; }
                 if (state === "over") { resetGame(seed); state = "run"; return; }
-                if (!player.jump) {
-                    player.vy = -460;
+                const jumps = player.jumps || 0;
+                if (jumps < 2) {
+                    player.vy = jumps === 0 ? -460 : -400;
                     player.jump = true;
-                    blip(520, 0.08);
+                    player.jumps = jumps + 1;
+                    blip(520 + jumps * 120, 0.08);
                 }
             }
 
             function moveLane(dir) {
                 if (state !== "run") return;
                 player.lane = Math.max(0, Math.min(N_LANES - 1, player.lane + dir));
+            }
+
+            function slide() {
+                if (state !== "run") return;
+                player.slideT = 0.6;
+                if (player.jump) player.vy = Math.max(player.vy, 900);
+                blip(220, 0.1);
+            }
+
+            function doDash() {
+                if (state !== "run" || dashCharge < 1) return;
+                dashCharge -= 1;
+                dashT = 0.35;
+                invT = 0.35;
+                slowT = 0.25;
+                blip(880, 0.15);
+                setTimeout(() => blip(1320, 0.1), 60);
             }
 
             // Simple WebAudio synth, no assets.
@@ -301,54 +332,122 @@
 
             function update(dt) {
                 if (state !== "run" || paused) return;
+                if (slowT > 0) slowT -= dt;
+                dt *= slowT > 0 ? 0.5 : 1;
                 distance += speed * dt / 10;
                 speed = Math.min(640, 260 + distance * 1.1);
                 const tRate = (speed / 400) * 0.55;
                 worldT += tRate * dt;
 
+                if (dashT > 0) dashT -= dt;
+                if (invT > 0) invT -= dt;
+                if (comboT > 0) { comboT -= dt; if (comboT <= 0) comboCount = 0; }
+                if (player.slideT > 0) player.slideT -= dt;
+
                 if (player.jump) {
                     player.vy += 1300 * dt;
                     player.y += player.vy * dt;
                     const ground = roadY(PLAYER_T);
-                    if (player.y >= ground) { player.y = ground; player.vy = 0; player.jump = false; }
+                    if (player.y >= ground) { player.y = ground; player.vy = 0; player.jump = false; player.jumps = 0; }
                 }
                 player.x += (laneX(player.lane, PLAYER_T) - player.x) * Math.min(1, dt * 12);
 
                 if (worldT >= nextSpawn) {
                     const p = world.picker;
-                    const type = p.nextInt(10) < 6 ? "pyramid" : "gate";
+                    const roll = p.nextInt(100);
+                    let type;
+                    if (distance > 300 && roll < 12) type = "wall";
+                    else if (distance > 100 && roll < 32) type = "bar";
+                    else type = p.nextInt(10) < 6 ? "pyramid" : "gate";
                     const lane = p.nextInt(N_LANES);
-                    obstacles.push({ type, lane, t: 0.0 });
+                    obstacles.push({ type, lane, t: 0.0, dead: false });
                     if (p.nextInt(4) === 0 && speed > 320) {
                         const other = (lane + 1 + p.nextInt(N_LANES - 1)) % N_LANES;
-                        obstacles.push({ type: p.nextInt(10) < 6 ? "pyramid" : "gate", lane: other, t: -0.06 });
+                        obstacles.push({ type: p.nextInt(10) < 6 ? "pyramid" : "gate", lane: other, t: -0.06, dead: false });
                     }
+                    if (p.nextInt(100) < 50) {
+                        const olane = p.nextInt(N_LANES);
+                        const n = 3 + p.nextInt(3);
+                        for (let i = 0; i < n; i++)
+                            orbs.push({ lane: olane, t: -0.05 - i * 0.045, kind: "orb" });
+                    }
+                    if (p.nextInt(100) < 9)
+                        orbs.push({ lane: p.nextInt(N_LANES), t: -0.1, kind: "gold" });
+                    if (p.nextInt(100) < 6 && !shield)
+                        orbs.push({ lane: p.nextInt(N_LANES), t: -0.14, kind: "shield" });
                     nextSpawn = worldT + (0.9 + p.nextInt(60) / 100) * tRate;
                 }
 
                 for (const ob of obstacles) ob.t += tRate * dt;
-                obstacles = obstacles.filter(ob => ob.t < 1.25);
+                obstacles = obstacles.filter(ob => ob.t < 1.25 && !ob.dead);
+                for (const or of orbs) or.t += tRate * dt;
+                orbs = orbs.filter(or => or.t < 1.25 && !or.dead);
 
-                const py = player.y;
                 const laneSpacing = LANE_SPREAD(PLAYER_T);
+                const pl = Math.round((player.x - W / 2) / laneSpacing + 1);
+                const py = player.y;
+
+                for (const or of orbs) {
+                    if (Math.abs(or.t - PLAYER_T) > 0.055) continue;
+                    if (or.lane !== pl) continue;
+                    or.dead = true;
+                    if (or.kind === "orb") {
+                        comboCount += 1;
+                        comboT = 2;
+                        const mult = Math.min(5, 1 + Math.floor(comboCount / 5));
+                        orbPoints += 10 * mult;
+                        dashCharge = Math.min(3, dashCharge + 0.5);
+                        blip(700 + Math.min(comboCount, 30) * 20, 0.05);
+                    } else if (or.kind === "gold") {
+                        orbPoints += 100;
+                        blip(1200, 0.2);
+                    } else {
+                        shield = true;
+                        blip(980, 0.25);
+                    }
+                }
+
                 for (const ob of obstacles) {
                     if (Math.abs(ob.t - PLAYER_T) > 0.045) continue;
-                    if (ob.lane !== Math.round((player.x - W / 2) / laneSpacing + 1)) continue;
+                    if (ob.lane !== pl) continue;
                     const base = roadY(ob.t);
                     const h = 26 + Math.max(0, ob.t * ROAD_BOTTOM - HORIZON) * 0.16;
+                    const sliding = player.slideT > 0;
+                    let collide = false;
                     if (ob.type === "pyramid") {
-                        if (py > base - h * 0.8) { gameOver(); return; }
+                        collide = py > base - h * 0.8;
+                    } else if (ob.type === "gate") {
+                        collide = py - 26 < base - h * 1.05 && py + 14 > base - h * 2.6;
+                    } else if (ob.type === "bar") {
+                        collide = !sliding && py - 26 < base - h * 0.28 && py + 14 > base - h * 1.5;
                     } else {
-                        const beamBottom = base - h * 1.05, beamTop = base - h * 2.6;
-                        if (py - 26 < beamBottom && py + 14 > beamTop) { gameOver(); return; }
+                        collide = true;
                     }
+                    if (!collide) continue;
+                    if (dashT > 0) {
+                        ob.dead = true;
+                        orbPoints += 25;
+                        blip(300, 0.12);
+                        continue;
+                    }
+                    if (invT > 0) continue;
+                    if (shield) {
+                        shield = false;
+                        invT = 1;
+                        for (const o2 of obstacles)
+                            if (Math.abs(o2.t - PLAYER_T) < 0.12 && o2.lane === pl) o2.dead = true;
+                        blip(440, 0.3);
+                        continue;
+                    }
+                    gameOver();
+                    return;
                 }
             }
 
             function gameOver() {
                 state = "over";
                 blip(120, 0.4);
-                const score = Math.floor(distance);
+                const score = Math.floor(distance) + orbPoints;
                 if (score > best) {
                     best = score;
                     try { localStorage.setItem("neon8-best", String(best)); } catch (e) {}
@@ -462,7 +561,7 @@
 
                 // obstacles
                 for (const ob of obstacles) {
-                    if (ob.t < 0.02) continue;
+                    if (ob.t < 0.02 || ob.dead) continue;
                     const base = roadY(ob.t);
                     const scale = 0.06 + ob.t * 1.1;
                     const x = laneX(ob.lane, ob.t);
@@ -477,7 +576,7 @@
                         ctx.lineTo(x - h, base);
                         ctx.closePath();
                         ctx.fill();
-                    } else {
+                    } else if (ob.type === "gate") {
                         const beamTop = base - h * 2.6, beamBottom = base - h * 1.05;
                         ctx.fillStyle = "#05ffa1";
                         ctx.shadowColor = "#05ffa1";
@@ -485,7 +584,43 @@
                         ctx.fillRect(x - h * 1.4, beamTop, h * 2.8, beamBottom - beamTop);
                         ctx.fillRect(x - h * 1.4, beamBottom, 5, base - beamBottom);
                         ctx.fillRect(x + h * 1.4 - 5, beamBottom, 5, base - beamBottom);
+                    } else if (ob.type === "bar") {
+                        ctx.fillStyle = "#01cdfe";
+                        ctx.shadowColor = "#01cdfe";
+                        ctx.shadowBlur = 10;
+                        ctx.fillRect(x - h * 1.2, base - h * 1.5, h * 2.4, h * 1.22);
+                    } else {
+                        ctx.fillStyle = "#b967ff";
+                        ctx.shadowColor = "#b967ff";
+                        ctx.shadowBlur = 12;
+                        ctx.fillRect(x - h * 1.1, base - h * 3, h * 2.2, h * 3);
                     }
+                    ctx.shadowBlur = 0;
+                }
+
+                // orbs (collectibles)
+                for (const or of orbs) {
+                    if (or.t < 0.02 || or.dead) continue;
+                    const x = laneX(or.lane, or.t);
+                    const base = roadY(or.t);
+                    const r = 4 + or.t * 9;
+                    const oy = base - 18 - or.t * 26;
+                    ctx.beginPath();
+                    if (or.kind === "gold") { ctx.fillStyle = "#ffd479"; ctx.shadowColor = "#ffd479"; }
+                    else if (or.kind === "shield") { ctx.fillStyle = "#05ffa1"; ctx.shadowColor = "#05ffa1"; }
+                    else { ctx.fillStyle = "#01cdfe"; ctx.shadowColor = "#01cdfe"; }
+                    ctx.shadowBlur = 12;
+                    if (or.kind === "shield") {
+                        ctx.moveTo(x, oy - r * 1.4);
+                        ctx.lineTo(x + r, oy - r * 0.4);
+                        ctx.lineTo(x + r * 0.7, oy + r);
+                        ctx.lineTo(x - r * 0.7, oy + r);
+                        ctx.lineTo(x - r, oy - r * 0.4);
+                    } else {
+                        ctx.arc(x, oy, r, 0, Math.PI * 2);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
                     ctx.shadowBlur = 0;
                 }
 
@@ -494,8 +629,9 @@
                     const x = player.x, y = player.y;
                     ctx.save();
                     ctx.translate(x, y);
-                    ctx.fillStyle = "#01cdfe";
-                    ctx.shadowColor = "#01cdfe";
+                    if (player.slideT > 0) ctx.scale(1, 0.55);
+                    ctx.fillStyle = dashT > 0 ? "#ffffff" : "#01cdfe";
+                    ctx.shadowColor = dashT > 0 ? "#ffffff" : "#01cdfe";
                     ctx.shadowBlur = 16;
                     ctx.beginPath();
                     ctx.moveTo(0, -26);
@@ -512,15 +648,40 @@
                     ctx.shadowBlur = 0;
                 }
 
+                // dash / slow-mo overlays
+                if (dashT > 0) {
+                    ctx.fillStyle = "rgba(255,255,255,0.08)";
+                    ctx.fillRect(0, 0, W, HGT);
+                } else if (slowT > 0) {
+                    ctx.fillStyle = "rgba(1,205,254,0.06)";
+                    ctx.fillRect(0, 0, W, HGT);
+                }
+
                 // HUD
                 ctx.font = "bold 16px Arial";
                 ctx.fillStyle = "#eaeaf0";
                 ctx.textAlign = "left";
-                ctx.fillText("DIST " + Math.floor(distance) + " m", 16, 28);
+                const mult = Math.min(5, 1 + Math.floor(comboCount / 5));
+                ctx.fillText("SCORE " + (Math.floor(distance) + orbPoints), 16, 28);
                 ctx.fillText("RECORD " + best, 16, 50);
+                if (mult > 1 && comboT > 0) {
+                    ctx.fillStyle = "#ffd479";
+                    ctx.fillText("COMBO x" + mult, 16, 74);
+                }
+                ctx.fillStyle = "#01cdfe";
+                ctx.fillText("DASH", W - 160, 28);
+                for (let i = 0; i < 3; i++) {
+                    ctx.globalAlpha = dashCharge >= i + 1 ? 1 : 0.25;
+                    ctx.fillRect(W - 110 + i * 30, 16, 24, 12);
+                }
+                ctx.globalAlpha = 1;
+                if (shield) {
+                    ctx.fillStyle = "#05ffa1";
+                    ctx.fillText("BOUCLIER", W - 110, 50);
+                }
                 ctx.textAlign = "right";
                 ctx.fillStyle = "#ffd479";
-                ctx.fillText("Graine " + seed, W - 16, 28);
+                ctx.fillText("Graine " + seed, W - 16, 74);
                 if (paused && state === "run") {
                     ctx.textAlign = "center";
                     ctx.fillStyle = "#eaeaf0";
@@ -551,19 +712,22 @@
                     ctx.fillText("COLLISION", W / 2, 210);
                     ctx.fillStyle = "#eaeaf0";
                     ctx.font = "20px Arial";
-                    ctx.fillText("Distance : " + Math.floor(distance) + " m — Record : " + best, W / 2, 254);
+                    ctx.fillText("Score : " + (Math.floor(distance) + orbPoints) + "  (" + Math.floor(distance) + " m + " + orbPoints + " orbes)", W / 2, 254);
+                    ctx.fillText("Record : " + best, W / 2, 284);
                     ctx.fillStyle = "#01cdfe";
                     ctx.font = "bold 20px Arial";
-                    ctx.fillText("Espace pour rejouer — N pour un nouveau monde", W / 2, 300);
+                    ctx.fillText("Espace pour rejouer — N pour un nouveau monde", W / 2, 330);
                 }
             }
 
             // input
             document.addEventListener("keydown", (ev) => {
-                if (["ArrowLeft", "ArrowRight", " ", "ArrowUp"].includes(ev.key)) ev.preventDefault();
+                if (["ArrowLeft", "ArrowRight", "ArrowDown", " ", "ArrowUp"].includes(ev.key)) ev.preventDefault();
                 if (ev.key === "ArrowLeft" || ev.key === "q" || ev.key === "a") moveLane(-1);
                 else if (ev.key === "ArrowRight" || ev.key === "d") moveLane(1);
                 else if (ev.key === " " || ev.key === "ArrowUp" || ev.key === "w") jump();
+                else if (ev.key === "ArrowDown" || ev.key === "s") slide();
+                else if (ev.key === "Shift" || ev.key === "k") doDash();
                 else if (ev.key === "p" && state === "run") paused = !paused;
                 else if (ev.key === "m") muted = !muted;
                 else if (ev.key === "n") {
@@ -576,13 +740,16 @@
             let touchStart = null;
             canvas.addEventListener("touchstart", (ev) => {
                 ev.preventDefault();
+                if (ev.touches.length > 1) { doDash(); touchStart = null; return; }
                 touchStart = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
             });
             canvas.addEventListener("touchend", (ev) => {
                 ev.preventDefault();
                 if (!touchStart) return;
                 const dx = ev.changedTouches[0].clientX - touchStart.x;
-                if (Math.abs(dx) > 30) moveLane(dx > 0 ? 1 : -1);
+                const dy = ev.changedTouches[0].clientY - touchStart.y;
+                if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) moveLane(dx > 0 ? 1 : -1);
+                else if (dy > 30) slide();
                 else jump();
                 touchStart = null;
             });
@@ -593,6 +760,11 @@
                 resetGame(parseInt(document.getElementById("seed").value, 10));
                 state = "run";
             });
+            const dashBtn = document.getElementById("dashbtn");
+            if ("ontouchstart" in window) dashBtn.style.display = "inline-block";
+            dashBtn.addEventListener("touchstart", (ev) => { ev.preventDefault(); doDash(); });
+            dashBtn.addEventListener("click", () => doDash());
+
             document.getElementById("reload").addEventListener("click", () => {
                 resetGame(parseInt(document.getElementById("seed").value, 10) || 0);
                 state = "run";
@@ -613,6 +785,20 @@
                 requestAnimationFrame(frame);
             }
             requestAnimationFrame(frame);
+
+            if (typeof global !== "undefined") {
+                global.__game = {
+                    resetGame, update, draw, jump, slide, doDash, moveLane,
+                    get state() { return state; }, set state(v) { state = v; },
+                    get player() { return player; },
+                    get obstacles() { return obstacles; },
+                    get orbs() { return orbs; },
+                    get orbPoints() { return orbPoints; },
+                    get dashCharge() { return dashCharge; },
+                    get shield() { return shield; },
+                    get distance() { return distance; }
+                };
+            }
         }
     </script>
 </body>
