@@ -49,6 +49,17 @@ def main(argv=None):
     p_demo = sub.add_parser("demo", help="train the fractal model on dummy data")
     p_demo.add_argument("--epochs", type=int, default=10)
 
+    p_ver = sub.add_parser("verify",
+                           help="prove an image was rendered by this engine")
+    p_ver.add_argument("--image", required=True)
+    p_ver.add_argument("--seed", type=int, default=None,
+                       help="claimed seed (omit with --search)")
+    p_ver.add_argument("--depth", type=int, default=8)
+    p_ver.add_argument("--tileable", action="store_true")
+    p_ver.add_argument("--search", action="store_true",
+                       help="scan seeds 0..max-seed for an exact match")
+    p_ver.add_argument("--max-seed", type=int, default=999)
+
     args = parser.parse_args(argv)
 
     if args.command == "art":
@@ -73,6 +84,32 @@ def main(argv=None):
                           depth=args.depth, seed=args.seed,
                           n_layers=args.layers)
         print(f"Saved parallax background to {args.out}")
+    elif args.command == "verify":
+        from .verify import certificate, search_seed, verify_image
+
+        if args.search:
+            if args.seed is not None:
+                parser.error("--search scans seeds: omit --seed")
+            matches = search_seed(args.image, depth=args.depth,
+                                  tileable=args.tileable,
+                                  max_seed=args.max_seed)
+            if not matches:
+                print(f"No exact match for seeds 0..{args.max_seed} "
+                      f"(depth={args.depth}, tileable={args.tileable}).")
+            for res in matches:
+                print(certificate(res))
+        else:
+            if args.seed is None:
+                parser.error("--seed is required (or use --search)")
+            res = verify_image(args.image, args.seed, depth=args.depth,
+                               tileable=args.tileable)
+            if res["ok"]:
+                print("VERIFIED — provenance confirmed.")
+                print(certificate(res))
+            else:
+                reason = res.get("reason",
+                                 f"match {res['match_pct']:.1f} % (pixel-exact expected)")
+                print(f"NOT VERIFIED: {reason}")
     elif args.command == "demo":
         import numpy as np
 

@@ -62,6 +62,15 @@ A live gallery runs entirely in the browser (same algorithm as the package, zero
 
 A playable synthwave runner, also zero-dependency and seed-reproducible: [game.html](game.html). The entire world — 4 parallax mountain ridges, sun position, starfield and every obstacle — is generated live by the Code 8 dynamics (SU(3) evolution + 8×8 frequency lattice + chaos bit stream). Same seed, same world, same obstacles.
 
+### 🔍 Provenance verification
+
+Every seed-rendered artwork is **provable**: the verifier re-renders the claimed origin and compares pixel-exactly.
+
+- **Browser works** (gallery lineage): [verify.html](verify.html) — upload the PNG, claim a seed, get a certificate (match %, SHA-256). Unknown seed? A guided 0–999 search finds it.
+- **Python works** (`code8-fractal` lineage): `code8 verify --image œuvre.png --seed 42 [--tileable]`, or `--search` to scan seeds.
+
+Verification is intentionally per-implementation (same noise RNG): browser and Python renders differ by the 5% seed noise the chaotic dynamics amplify, so cross-implementation comparison is not meaningful — each engine signs its own works.
+
 ### 🐍 Python package (`code8-fractal`)
 
 The algorithms are packaged as an installable library with a command-line interface:
