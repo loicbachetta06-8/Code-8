@@ -62,8 +62,8 @@ def render(size=512, depth=8, seed=None, tileable=False):
     return pixels
 
 
-def save_png(path, pixels):
-    """Writes an (H, W, 3) uint8 array as a PNG file."""
+def png_bytes(pixels):
+    """Serializes an (H, W, 3) uint8 array as PNG bytes."""
     pixels = np.ascontiguousarray(pixels, dtype=np.uint8)
     h, w, _ = pixels.shape
     raw = b"".join(b"\x00" + row.tobytes() for row in pixels)
@@ -73,12 +73,16 @@ def save_png(path, pixels):
         return (struct.pack(">I", len(data)) + tag + data
                 + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF))
 
-    png = (b"\x89PNG\r\n\x1a\n"
-           + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
-           + chunk(b"IDAT", compressed)
-           + chunk(b"IEND", b""))
+    return (b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", compressed)
+            + chunk(b"IEND", b""))
+
+
+def save_png(path, pixels):
+    """Writes an (H, W, 3) uint8 array as a PNG file."""
     with open(path, "wb") as f:
-        f.write(png)
+        f.write(png_bytes(pixels))
 
 
 def generate_art(path, size=512, depth=8, seed=None, tileable=False):

@@ -60,6 +60,16 @@ def main(argv=None):
                        help="scan seeds 0..max-seed for an exact match")
     p_ver.add_argument("--max-seed", type=int, default=999)
 
+    p_serve = sub.add_parser("serve",
+                             help="run the HTTP verification API (loopback by default)")
+    p_serve.add_argument("--host", default="127.0.0.1")
+    p_serve.add_argument("--port", type=int, default=8077)
+    p_serve.add_argument("--token", default=None,
+                         help="require 'Authorization: Bearer <token>' "
+                              "(default: CODE8_API_TOKEN env)")
+    p_serve.add_argument("--rate-limit", type=int, default=120,
+                         help="requests per minute per IP")
+
     args = parser.parse_args(argv)
 
     if args.command == "art":
@@ -110,6 +120,14 @@ def main(argv=None):
                 reason = res.get("reason",
                                  f"match {res['match_pct']:.1f} % (pixel-exact expected)")
                 print(f"NOT VERIFIED: {reason}")
+    elif args.command == "serve":
+        import os
+
+        from .api import serve
+
+        serve(host=args.host, port=args.port,
+              token=args.token or os.environ.get("CODE8_API_TOKEN"),
+              rate_limit=args.rate_limit)
     elif args.command == "demo":
         import numpy as np
 

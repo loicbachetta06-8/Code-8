@@ -71,6 +71,29 @@ Every seed-rendered artwork is **provable**: the verifier re-renders the claimed
 
 Verification is intentionally per-implementation (same noise RNG): browser and Python renders differ by the 5% seed noise the chaotic dynamics amplify, so cross-implementation comparison is not meaningful — each engine signs its own works.
 
+### 🌐 Verification API (self-hosted)
+
+The same proof as an HTTP service, for marketplaces and galleries — stdlib only, binds to loopback by default:
+
+```bash
+export CODE8_API_TOKEN="your-secret"
+code8 serve --port 8077                      # or --token / --host / --rate-limit
+```
+
+```bash
+# check a claim
+curl -H "Authorization: Bearer $CODE8_API_TOKEN" \
+     --data-binary @œuvre.png "http://127.0.0.1:8077/verify?seed=42&depth=8"
+
+# find the seed
+curl -H "Authorization: Bearer $CODE8_API_TOKEN" \
+     --data-binary @œuvre.png "http://127.0.0.1:8077/search?depth=8&max_seed=999"
+
+curl http://127.0.0.1:8077/health
+```
+
+Responses are JSON (`verified`, `match_pct`, `seed`, `size`, `depth`, `sha256`, `certificate`). Auth is optional but enforced via bearer token when set; a per-IP rate limit (120 req/min default) and an 8 MB body cap are built in. Do not expose beyond loopback without a token and HTTPS in front.
+
 ### 🐍 Python package (`code8-fractal`)
 
 The algorithms are packaged as an installable library with a command-line interface:

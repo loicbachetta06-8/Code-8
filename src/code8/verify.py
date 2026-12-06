@@ -18,9 +18,8 @@ from .art import render
 from .generator import PHI, step
 
 
-def read_png_rgb(path):
-    """Decodes a PNG (8-bit, color types 0/2/6) into an (h, w, 3) uint8 array."""
-    data = open(path, "rb").read()
+def decode_png(data):
+    """Decodes PNG bytes (8-bit, color types 0/2/6) into an (h, w, 3) uint8 array."""
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError("not a PNG file")
     pos, idat, meta = 8, b"", None
@@ -80,6 +79,11 @@ def read_png_rgb(path):
     return rgb.copy()
 
 
+def read_png_rgb(path):
+    """Reads a PNG file into an (h, w, 3) uint8 array."""
+    return decode_png(open(path, "rb").read())
+
+
 def _initial_rows(size, depth, seed, tileable, n_rows):
     """Renders only the first n_rows pixel rows (cheap seed pre-filter)."""
     if tileable:
@@ -105,12 +109,7 @@ def _initial_rows(size, depth, seed, tileable, n_rows):
     return np.stack(chans, axis=-1).reshape(n_rows, size, 3).astype(np.uint8)
 
 
-def verify_image(path, seed, depth=8, tileable=False):
-    """Pixel-exact verification of a claim (seed, depth, tileable).
-
-    Returns a dict: ok, match_pct, size, depth, seed, tileable, sha256.
-    """
-    img = read_png_rgb(path)
+def _core_verify(img, seed, depth, tileable, sha256):
     h, w, _ = img.shape
     if h != w:
         return {"ok": False, "reason": f"image {w}x{h}: seule une image carrée "
@@ -124,31 +123,59 @@ def verify_image(path, seed, depth=8, tileable=False):
         "depth": depth,
         "seed": seed,
         "tileable": tileable,
-        "sha256": hashlib.sha256(open(path, "rb").read()).hexdigest(),
+        "sha256": sha256,
     }
 
 
-def search_seed(path, depth=8, tileable=False, max_seed=999):
-    """Finds seeds whose render matches the image pixel-exactly.
+def verify_image(path, seed, depth=8, tileable=False):
+    """Pixel-exact verification of a claim (seed, depth, tileable).
 
-    Cheap first-8-rows pre-filter, then full-image confirmation.
-    Returns (matches, checked_count) — matches is a list of dicts.
+    Returns a dict: ok, match_pct, size, depth, seed, tileable, sha256.
     """
-    img = read_png_rgb(path)
+    data = open(path, "rb").read()
+    return verify_bytes(data, seed, depth=depth, tileable=tileable)
+
+
+def verify_bytes(data, seed, depth=8, tileable=False):
+    """Same as verify_image, from raw PNG bytes."""
+    img = decode_png(data)
+    return _core_verify(img, seed, depth, tileable,
+                        hashlib.sha256(data).hexdigest())
+
+
+def _core_search(img, depth, tileable, max_seed, verify_one):
     h, w, _ = img.shape
     if h != w:
         raise ValueError("seule une image carrée peut être vérifiée")
-    probe = _initial_rows(w, depth, None, tileable, 8).astype(np.uint8)
     target = img[:8]
     matches = []
     for seed in range(max_seed + 1):
         probe = _initial_rows(w, depth, seed, tileable, 8)
         if not np.array_equal(probe, target):
             continue
-        full = verify_image(path, seed, depth=depth, tileable=tileable)
+        full = verify_one(seed)
         if full["ok"]:
             matches.append(full)
     return matches
+
+
+def search_seed(path, depth=8, tileable=False, max_seed=999):
+    """Finds seeds whose render matches the image pixel-exactly.
+
+    Cheap first-8-rows pre-filter, then full-image confirmation.
+    Returns a list of result dicts.
+    """
+    return search_bytes(open(path, "rb").read(), depth=depth,
+                        tileable=tileable, max_seed=max_seed)
+
+
+def search_bytes(data, depth=8, tileable=False, max_seed=999):
+    """Same as search_seed, from raw PNG bytes."""
+    img = decode_png(data)
+    return _core_search(
+        img, depth, tileable, max_seed,
+        lambda s: _core_verify(img, s, depth, tileable,
+                               hashlib.sha256(data).hexdigest()))
 
 
 def certificate(result, source="Python code8-fractal"):

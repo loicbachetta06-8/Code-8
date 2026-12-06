@@ -28,6 +28,16 @@ valeur au-dessus : certification officielle, registre, et lots volume.
 | Série certifiée | 10–100 œuvres d'un même artiste + page de registre publique | 100–500 € |
 | Licence plateforme | API de vérification intégrée (marketplace, galerie en ligne) | sur devis, 500 €+ |
 
+**L'API est prête** : `code8 serve` (HTTP, JSON, token bearer, limite de
+débit — voir README). Deux modèles de vente :
+
+- **Self-host sous licence commerciale** : le client exécute
+  `code8 serve` chez lui (déploiement Docker en une commande), mise en
+  service guidée facturée + maintenance annuelle.
+- **API hébergée par vous** : vous l'exploitez sur un petit VPS derrière
+  HTTPS, facturation à l'appel ou abonnement mensuel — ne démarrer qu'avec
+  un premier client platforme signé.
+
 ## Cibles et canaux
 
 - **Artistes génératifs** (marché 2 du catalogue) : ils vendent déjà leurs
