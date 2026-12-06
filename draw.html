@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Code 8 — Tirage au sort prouvable</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 30px auto;
+            padding: 20px;
+            background-color: #101018;
+            color: #eaeaf0;
+        }
+        a { color: #9db8ff; text-underline-offset: 3px; }
+        h1 { color: #05ffa1; text-shadow: 0 0 12px rgba(5, 255, 161, 0.4); margin-bottom: 4px; }
+        .subtitle { font-style: italic; color: #a0a0b0; margin-top: 0; }
+        textarea, input {
+            background: #1c1c28; color: #eaeaf0;
+            border: 1px solid #3a3a50; border-radius: 6px;
+            padding: 8px 10px; font-size: 14px;
+        }
+        textarea { width: 100%; min-height: 140px; box-sizing: border-box; }
+        button {
+            background: #05ffa1; color: #04281c; font-weight: bold;
+            border: none; border-radius: 6px;
+            padding: 12px 28px; font-size: 18px; cursor: pointer;
+        }
+        button:hover { filter: brightness(1.1); }
+        .row { display: flex; gap: 16px; align-items: center; margin: 14px 0; flex-wrap: wrap; }
+        label { font-size: 14px; color: #c0c0d0; }
+        .result {
+            display: none; margin-top: 22px; padding: 20px;
+            background: #14251e; border: 1px solid #05ffa1; border-radius: 10px;
+        }
+        .winner { font-size: 34px; font-weight: bold; color: #05ffa1; margin: 8px 0; }
+        .cert { font-size: 12px; color: #9a9ab0; word-break: break-all; margin-top: 12px; }
+        .cert b { color: #01cdfe; }
+        pre {
+            background: #1c1c28; border: 1px solid #3a3a50; border-radius: 6px;
+            padding: 10px; font-size: 12px; overflow-x: auto; color: #c0c0d0;
+        }
+        .note { font-size: 13px; color: #9090a0; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>Tirage prouvable</h1>
+    <p class="subtitle">Le gagnant dépend de la graine. La preuve est une chaîne SHA-256 que <b>tout le monde</b> peut recalculer. Truquer le tirage = casser SHA-256.</p>
+
+    <label>Participants (un par ligne) :</label>
+    <textarea id="names" placeholder="Alice
+Bob
+Carla
+David"></textarea>
+
+    <div class="row">
+        <label>Graine publique (annoncée AVANT le tirage) :
+            <input type="number" id="seed" style="width:130px">
+        </label>
+        <label>Nombre de gagnants :
+            <input type="number" id="k" value="1" min="1" style="width:60px">
+        </label>
+        <button id="go">TIRER</button>
+    </div>
+    <p class="note">Astuce : utilise la graine du jour (préremplie) et annonce-la en public avant le tirage.</p>
+
+    <div class="result" id="result">
+        <div id="winners"></div>
+        <div class="cert" id="cert"></div>
+        <h3>Vérifier ce tirage (30 secondes)</h3>
+        <p>Colle ce bloc dans un terminal Python — il recalcule toute la preuve :</p>
+        <pre id="snippet"></pre>
+        <p>Avec le paquet installé : <b>code8 draw --file participants.txt --seed &lt;graine&gt;</b></p>
+    </div>
+
+    <p class="note">
+        Spécification publique « CODE8-DRAW v1 » : SHA-256("CODE8-DRAW v1|seed=&lt;graine&gt;|slot=&lt;s&gt;"),
+        8 premiers octets modulo le nombre de participants (rejet du biais), doublons ignorés, slots suivants.
+        Même moteur de preuve que le <a href="verify.html">certificat de provenance</a> du Code 8.
+        Code open-source : <a href="https://github.com/loicbachetta06-8/Code-8">github.com/loicbachetta06-8/Code-8</a>.
+    </p>
+
+    <script>
+        "use strict";
+
+        function todaySeed() {
+            const d = new Date();
+            return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+        }
+        document.getElementById("seed").value = todaySeed();
+
+        async function sha256Hex(text) {
+            const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+            return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+        }
+
+        function canonicalJson(payload) {
+            const keys = Object.keys(payload).sort();
+            const parts = keys.map(k => JSON.stringify(k) + ":" + JSON.stringify(payload[k]));
+            return "{" + parts.join(",") + "}";
+        }
+
+        document.getElementById("go").addEventListener("click", async () => {
+            const raw = document.getElementById("names").value.split("\n");
+            const names = [];
+            for (let line of raw) {
+                const name = line.trim();
+                if (name && !names.includes(name)) names.push(name);
+            }
+            const seed = parseInt(document.getElementById("seed").value, 10);
+            const k = Math.max(1, parseInt(document.getElementById("k").value, 10) || 1);
+            if (names.length < 2 || isNaN(seed)) {
+                alert("Il faut au moins 2 participants et une graine.");
+                return;
+            }
+            const n = names.length;
+            const N = 2n ** 64n;
+            const limit = (N / BigInt(n)) * BigInt(n);
+            const winners = [];
+            const digests = [];
+            let slot = 0;
+            while (winners.length < Math.min(k, n)) {
+                const hex = await sha256Hex(`CODE8-DRAW v1|seed=${seed}|slot=${slot}`);
+                const x = BigInt("0x" + hex.slice(0, 16));
+                if (x < limit) {
+                    const idx = Number(x % BigInt(n));
+                    if (!winners.includes(names[idx])) {
+                        winners.push(names[idx]);
+                        digests.push(hex);
+                    }
+                }
+                slot += 1;
+            }
+            const canonical = canonicalJson({
+                participants: names, seed: seed,
+                slot_digests: digests, spec: "CODE8-DRAW v1", winners: winners
+            });
+            const fingerprint = await sha256Hex(canonical);
+
+            document.getElementById("winners").innerHTML =
+                "🏆 GAGNANT" + (winners.length > 1 ? "S" : "") + " : " +
+                winners.map(w => '<span class="winner">' + w + "</span>").join(" &nbsp; ");
+            document.getElementById("cert").innerHTML =
+                "Graine publique : <b>" + seed + "</b><br>" +
+                "Participants vérifiés : <b>" + n + "</b><br>" +
+                "Digests des slots :<br>" + digests.map(d => "&nbsp;&nbsp;" + d).join("<br>") +
+                "<br>Empreinte du certificat : <b>" + fingerprint + "</b>";
+            const py = "python3 - <<'EOF'\n" +
+                "import hashlib, json\n" +
+                "names = " + JSON.stringify(names) + "\n" +
+                "seed = " + seed + "\n" +
+                "n = len(names); limit = (2**64 // n) * n; winners = []; slot = 0\n" +
+                "while len(winners) < " + Math.min(k, n) + ":\n" +
+                "    d = hashlib.sha256(f\"CODE8-DRAW v1|seed={seed}|slot={slot}\".encode()).digest()\n" +
+                "    x = int.from_bytes(d[:8], 'big')\n" +
+                "    if x < limit:\n" +
+                "        i = x % n\n" +
+                "        if names[i] not in winners: winners.append(names[i])\n" +
+                "    slot += 1\n" +
+                "print(winners)\n" +
+                "EOF";
+            document.getElementById("snippet").textContent = py;
+            document.getElementById("result").style.display = "block";
+        });
+    </script>
+</body>
+</html>

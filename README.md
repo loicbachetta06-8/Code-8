@@ -73,6 +73,15 @@ Every seed-rendered artwork is **provable**: the verifier re-renders the claimed
 
 Verification is intentionally per-implementation (same noise RNG): browser and Python renders differ by the 5% seed noise the chaotic dynamics amplify, so cross-implementation comparison is not meaningful — each engine signs its own works.
 
+### 🏆 Verifiable draws (CODE8-DRAW v1)
+
+Fair giveaways with public proof: the winner is derived from an announced seed via a SHA-256 chain anyone can recompute.
+
+- **Web**: [draw.html](draw.html) — paste participants, set the public seed, draw, share the certificate.
+- **CLI**: `code8 draw --names "Alice,Bob,Carla" --seed 4242 --winners 2`
+- Web and CLI produce **bit-identical** certificates (spec `CODE8-DRAW v1`, pure SHA-256, no trust required).
+- Sales sheet: [sales/draw-service.md](sales/draw-service.md).
+
 ### 🌐 Verification API (self-hosted)
 
 The same proof as an HTTP service, for marketplaces and galleries — stdlib only, binds to loopback by default:

@@ -70,6 +70,16 @@ def main(argv=None):
     p_serve.add_argument("--rate-limit", type=int, default=120,
                          help="requests per minute per IP")
 
+    p_draw = sub.add_parser("draw",
+                            help="verifiable giveaway draw (CODE8-DRAW v1)")
+    p_draw.add_argument("--names", default=None,
+                        help="comma-separated participant names")
+    p_draw.add_argument("--file", default=None,
+                        help="text file with one participant per line")
+    p_draw.add_argument("--seed", type=int, required=True,
+                        help="public seed announced before the draw")
+    p_draw.add_argument("--winners", type=int, default=1)
+
     args = parser.parse_args(argv)
 
     if args.command == "art":
@@ -120,6 +130,29 @@ def main(argv=None):
                 reason = res.get("reason",
                                  f"match {res['match_pct']:.1f} % (pixel-exact expected)")
                 print(f"NOT VERIFIED: {reason}")
+    elif args.command == "draw":
+        from .draw import draw_certificate, draw_winners, normalize_names
+
+        if args.file:
+            with open(args.file, encoding="utf-8") as fh:
+                raw = fh.read().splitlines()
+        elif args.names:
+            raw = args.names.split(",")
+        else:
+            parser.error("--names or --file is required")
+        names = normalize_names(raw)
+        if len(names) < 2:
+            parser.error("at least 2 distinct participants are required")
+        winners, digests, _ = draw_winners(names, args.seed, args.winners)
+        canonical, fingerprint = draw_certificate(names, args.seed,
+                                                  winners, digests)
+        print("GAGNANT(S) : " + ", ".join(winners))
+        print("Graine publique : " + str(args.seed))
+        print("Digests des slots :")
+        for d in digests:
+            print("  " + d)
+        print("Empreinte du certificat : " + fingerprint)
+        print(canonical)
     elif args.command == "serve":
         import os
 
