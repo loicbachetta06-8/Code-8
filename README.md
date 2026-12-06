@@ -62,6 +62,8 @@ A live gallery runs entirely in the browser (same algorithm as the package, zero
 
 A playable synthwave runner, also zero-dependency and seed-reproducible: [game.html](game.html). The entire world — 4 parallax mountain ridges, sun position, starfield and every obstacle — is generated live by the Code 8 dynamics (SU(3) evolution + 8×8 frequency lattice + chaos bit stream). Same seed, same world, same obstacles.
 
+Gameplay v2: 3 lanes, double jump, slide, dash charged by orbs (destroys obstacles), combos ×2–×5, shield pickups, 4 obstacle types (pyramids, gates, low bars, dash-only walls), score = distance + orbs. Keys: ←/→ lanes, Space/↑ jump (×2), ↓ slide, Shift dash, P pause, M sound, N new seed. Mobile: swipe, 2nd finger or DASH button.
+
 ### 🔍 Provenance verification
 
 Every seed-rendered artwork is **provable**: the verifier re-renders the claimed origin and compares pixel-exactly.
