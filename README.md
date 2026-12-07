@@ -86,6 +86,10 @@ code8 demo --epochs 20                             # train the fractal model
 
 Modules: `code8.su3` (SU(3)-equivariant layers), `code8.model` (fractal Code 8 model), `code8.generator` (chaos-based random bits), `code8.art` (fractal art renderer, no imaging dependency). Tests: `pip install -e .[dev] && pytest`.
 
+### 🔬 Dossier scientifique (Phase 1)
+
+Les fondements combinatoires du Code 8 sont désormais **prouvés par code exécutable** : `python -m code8.combinatorics` démontre les 56 triplets C(8,3), le code de Hamming étendu [8,4,4] et le système de Steiner S(3,4,8) (14 blocs). Le document directeur, le dossier scientifique V1, le registre expérimental (résultats positifs et défavorables) et le référentiel humain sont dans [research/](research/README.md).
+
 ### 💰 Commercial licensing
 
 This project is **dual-licensed**: the public code is free under CC BY-NC-SA 4.0 for research, education and personal use, while **commercial licenses** are sold for business use. See [LICENSE-COMMERCIAL.md](LICENSE-COMMERCIAL.md).
