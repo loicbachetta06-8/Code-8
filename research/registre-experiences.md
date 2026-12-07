@@ -8,6 +8,9 @@
 
 Statuts : 🟢 consolidé (code + résultats dans le dépôt) · 🟡 partiel (résultats existants hors dépôt, à consolider) · 🔴 à faire.
 
+Les expériences exécutables et leurs comptes rendus sont dans
+[experiments/](experiments/).
+
 ## EXP-001 — Dynamique 8×8 : stabilité
 
 | Champ | Contenu |
@@ -41,16 +44,18 @@ Statuts : 🟢 consolidé (code + résultats dans le dépôt) · 🟡 partiel (r
 | Champ | Contenu |
 |---|---|
 | Hypothèse | La dynamique Code 8 sépare des anomalies injectées dans des séries synthétiques |
-| Résultat | 🟡 Résultats positifs obtenus lors des travaux antérieurs (expériences B, B2, B3) — conditions de réussite et scripts **à consolider dans ce dépôt** |
-| Limites | Conditions favorables restreintes ; à rejouer avec protocole préinscrit |
+| Méthode | Pré-inscrite : [experiments/exp004-anomalies/PROTOCOL.md](experiments/exp004-anomalies/PROTOCOL.md) — code : `run.py`, graines 42/43 |
+| Résultat | 🟢 **Exécutée** : AUC 0,8443 (Code 8) vs 0,7510 (référence brute). Signal positif vs référence (+9,3 pts) mais **seuil de succès annoncé (0,90) non atteint** — compte rendu : [RESULTS.md](experiments/exp004-anomalies/RESULTS.md) |
+| Limites | Conditions favorables restreintes (spikes forts) ; transfert réel non prétendu (cf. EXP-006) |
 
-## EXP-005 — MNIST
+## EXP-005 — MNIST (pilote)
 
 | Champ | Contenu |
 |---|---|
-| Hypothèse | Le modèle Code 8 atteint des performances comparables à un référentiel classique à budget égal |
-| Résultat | 🟡 Performances mesurées lors des travaux antérieurs — **à reproduire avec code et paramètres** |
-| Règle | Aucune supériorité ne sera annoncée sans comparaison équitable (même budget, même données, référence publiée) |
+| Hypothèse | Les caractéristiques de la dynamique apportent de l'information discriminante au-delà de statistiques triviales à budget égal |
+| Méthode | Pré-inscrite : [experiments/exp005-mnist/PROTOCOL.md](experiments/exp005-mnist/PROTOCOL.md) — pilote 2 000/1 000, graine 42 |
+| Résultat | 🔴 **Négatif, conservé** : exactitude 0,5410 (Code 8) < 0,5860 (référence) ; contexte pixels bruts 0,8840. La dynamique comme extracteur de caractéristiques sur champs 8×8 compressés ne fonctionne pas — compte rendu : [RESULTS.md](experiments/exp005-mnist/RESULTS.md) |
+| Décision | Voie « classification par extraction dynamique » abandonnée telle quelle ; priorité aux usages génératifs déjà démontrés. Cohérent avec EXP-006 (SKAB) |
 
 ## EXP-006 — SKAB (résultat défavorable — conservé)
 
@@ -68,7 +73,16 @@ Statuts : 🟢 consolidé (code + résultats dans le dépôt) · 🟡 partiel (r
 | Hypothèse | Les fondements combinatoires annoncés sont prouvables mécaniquement |
 | Méthode | `python -m code8.combinatorics`, `tests/test_combinatorics.py` |
 | Résultat | 🟢 8 vérifications passent : 56 triplets, code [8,4,4] (16 mots, d_min 4), 14 blocs S(3,4,8), couverture exacte des 56 triplets, intersections 0/2, réplication 7 |
-| Limites | Le lien E8 reste à documenter (Construction A) — voir dossier § 5 |
+| Limites | Résultats classiques : l'originalité est l'architecture, pas les théorèmes |
+
+## EXP-008 — E8 via Construction A
+
+| Champ | Contenu |
+|---|---|
+| Hypothèse | Le code [8,4,4] donne le réseau E8 par Construction A (résultat classique), et cette propriété est vérifiable dans le dépôt |
+| Méthode | `python -m code8.e8`, `tests/test_e8.py`, note : [../note-e8-construction-a.md](../note-e8-construction-a.md) |
+| Résultat | 🟢 9 vérifications PASS : 240 racines, normes, angles 60/90/120°, 16 + 224 = 240 (les 14 blocs engendrent 224 racines), unimodularité |
+| Limites | Résultat classique non re-découvert ; **aucune** conséquence physique ou cognitive n'en découle pour la branche Humain |
 
 ---
 

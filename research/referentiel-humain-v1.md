@@ -32,8 +32,13 @@ d'organisation de l'expérience, pas un résultat neuroscientifique.
 
 ## 3. Les 56 facultés
 
-Objectif : 8 facultés par dimension (8 × 7 = 56). Chaque faculté reçoit une
-fiche normalisée :
+Objectif : **7 facultés par dimension (7 × 8 = 56)**. Le document directeur
+mentionnait « 8 par dimension », arithmétiquement incompatible avec 56 —
+l'incohérence est tracée et la décision finale attend la confrontation au
+document original. Une proposition de travail complète des 56 fiches est
+disponible dans [facultes-56-v1.md](facultes-56-v1.md).
+
+Chaque faculté reçoit une fiche normalisée :
 
 | Champ | Contenu |
 |---|---|
@@ -99,7 +104,8 @@ Hypothèses de recherche associées (à tester, pas des conclusions) :
 ## 7. Prochaines étapes
 
 - [ ] Reprise intégrale de la liste originale des 56 facultés (document source)
-- [ ] Confrontation liste originale ↔ 8 dimensions (tableau de correspondance tracé)
-- [ ] Rédaction des 56 fiches (format § 3)
+- [ ] Confrontation liste originale ↔ 8 dimensions (grille prête dans [facultes-56-v1.md](facultes-56-v1.md) § 4)
+- [x] Rédaction des 56 fiches en proposition de travail ([facultes-56-v1.md](facultes-56-v1.md)) — à valider après confrontation
+- [ ] Trancher l'arithmétique : 7 × 8 = 56 ou 8 × 8 = 64
 - [ ] Première version du questionnaire de bilan
 - [ ] Génération des visuels de profil par le moteur `code8` (graine déterministe = profil reproductible)

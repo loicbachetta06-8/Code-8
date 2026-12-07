@@ -83,7 +83,7 @@ générateur de bits est un PRNG chaotique, **pas** un RNG cryptographique
 | « Trois triplets » | Définir leur rôle exact dans l'architecture (choix des 3 coordonnées par branche dans `model._split`) |
 | Centre H | Formaliser son statut : constante mathématique, élément structurel, ou pur symbole éditorial |
 | π et φ | φ intervient dans la dynamique (poids de mélange, pas de temps) ; π n'est **pas** une dimension — ne jamais les confondre avec les 8 axes |
-| Lien E8 | Rédiger la note Construction A : ce qui est prouvé, ce qui est suggéré |
+| Lien E8 | ✅ Fait : [note-e8-construction-a.md](note-e8-construction-a.md) — Construction A vérifiée exécutablement (`python -m code8.e8`) ; reste à définir ce que l'architecture en dit **et ne dit pas** |
 
 ## 6. Règles de qualité scientifique (charte, non négociable)
 
@@ -98,9 +98,9 @@ générateur de bits est un PRNG chaotique, **pas** un RNG cryptographique
 
 - [x] Preuve exécutable des fondements combinatoires (ce dépôt)
 - [x] Tableau de statut honnête (ce document)
-- [ ] Note E8 / Construction A
-- [ ] Consolidation du registre expérimental (MNIST, anomalies, SKAB, stabilité, RNG) — `registre-experiences.md`
-- [ ] Reproduction des expériences antérieures avec code et paramètres
+- [x] Note E8 / Construction A — [note-e8-construction-a.md](note-e8-construction-a.md), 9 vérifications PASS (`python -m code8.e8`)
+- [x] Registre expérimental consolidé — [registre-experiences.md](registre-experiences.md) + [experiments/](experiments/)
+- [x] Reproduction de deux expériences avec code et paramètres : EXP-004 (anomalies synthétiques : signal positif vs référence, seuil annoncé non atteint) et EXP-005 (MNIST pilote : résultat négatif, conservé)
 - [ ] Note mathématique soumise à relecture externe (mathématicien, puis informaticien/IA)
 
 ## 8. Protection et traçabilité
